@@ -5,102 +5,147 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI-Based Nanomedicine · Multi-Cancer Diagnosis &amp; Targeted Therapy</title>
 <style>
+:root{
+ --bg:#05070e;
+ --ink:#f2f8ff;
+ --ink-dim:#a8c4de;
+ --ink-faint:#6d8ba6;
+ --line:rgba(120,200,245,.22);
+ --glass:rgba(7,16,29,.86);
+ --accent:#5fe4ff;
+ --good:#4dffc4;
+ --warn:#ffb44d;
+ --space:16px;
+}
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#03060f;color:#eef6ff;
- font-family:"Inter",Segoe UI,system-ui,Arial,sans-serif}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);
+ font-family:"Inter",Segoe UI,system-ui,Arial,sans-serif;font-size:14px}
 #view3d{position:fixed;inset:0}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:2;
- background:radial-gradient(circle at 54% 48%, transparent 48%, rgba(1,3,10,.86) 100%)}
+ background:radial-gradient(ellipse at 50% 46%, transparent 42%, rgba(1,2,7,.9) 100%)}
 
-.panel{
- position:fixed;z-index:6;padding:14px;
- background:rgba(5,13,25,.9);backdrop-filter:blur(14px);
- border:1px solid rgba(112,202,248,.24);border-radius:14px;
- box-shadow:0 18px 50px rgba(0,0,0,.78)
-}
-#left{top:12px;left:12px;width:320px;max-height:calc(100vh - 24px);overflow:auto}
-#right{top:12px;right:12px;width:296px;max-height:calc(100vh - 150px);overflow:auto}
-.panel::-webkit-scrollbar{width:6px}
-.panel::-webkit-scrollbar-thumb{background:#1d4a6e;border-radius:3px}
+button{font-family:inherit;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+button:focus-visible,select:focus-visible,input:focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px}
 
-h2{margin:0;font-size:16px;color:#72e5ff;letter-spacing:.2px}
-h3{margin:0 0 2px;font-size:12px;color:#7fe9ff;letter-spacing:.3px}
-.sub{font-size:10px;color:#8fb2d2;margin:3px 0 10px;line-height:1.45}
-label{display:block;font-size:9px;letter-spacing:1px;color:#9fc4e4;
- margin:12px 0 5px;font-weight:700}
-select,button{width:100%;padding:7px 9px;border-radius:8px;
- border:1px solid rgba(102,182,232,.26);background:#0b1c30;color:#f2f9ff;
- font-size:11px;cursor:pointer;transition:.15s ease;font-family:inherit}
-button:hover{background:#153a60;border-color:#72e2ff}
-button.active,button.selected{background:#0f5c87;border-color:#80ecff;
- box-shadow:0 0 12px rgba(72,216,255,.26)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+/* ---------- brand ---------- */
+#brand{position:fixed;z-index:6;top:18px;left:20px;pointer-events:none}
+#brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.2px;color:var(--ink)}
+#brand p{margin:3px 0 0;font-size:11.5px;color:var(--ink-faint);line-height:1.5}
 
-#scanBtn{background:#0d4f45;border-color:#2fd6ad;color:#d6fff4;font-weight:700;padding:9px}
-#scanBtn:hover{background:#13705f;border-color:#6cf7d4}
+/* ---------- the single contextual card ---------- */
+#card{position:fixed;z-index:6;top:50%;left:20px;transform:translateY(-50%);
+ width:290px;padding:18px;border-radius:16px;
+ background:var(--glass);backdrop-filter:blur(16px);
+ border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#cardTitle{font-size:10px;letter-spacing:1.4px;color:var(--ink-faint);
+ font-weight:700;margin-bottom:12px}
+.headline{font-size:22px;font-weight:650;line-height:1.25;color:var(--accent);
+ margin:0 0 4px}
+.headline.good{color:var(--good)}
+.subline{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin:0}
+.rows{margin-top:14px;border-top:1px solid rgba(120,200,245,.14);padding-top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;
+ font-size:12.5px;color:var(--ink-dim);line-height:2}
+.row b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.row b.good{color:var(--good)}
+.row b.warn{color:var(--warn)}
 
-.card{margin-top:9px;padding:9px;border-radius:9px;
- background:rgba(8,21,37,.9);border:1px solid rgba(82,168,218,.2)}
-.metric{display:flex;justify-content:space-between;gap:8px;
- font-size:10.5px;color:#bddaf2;line-height:1.75}
-.metric strong{color:#6cebd0;font-weight:600;font-variant-numeric:tabular-nums}
-.metric strong.warn{color:#ffb44d}
+#scanBtn{width:100%;margin-top:16px;padding:14px;border-radius:11px;
+ border:1px solid rgba(77,255,196,.45);
+ background:linear-gradient(180deg,#10564a,#0c3f38);
+ color:#d9fff4;font-size:14px;font-weight:650;letter-spacing:.2px}
+#scanBtn:hover{background:linear-gradient(180deg,#16705f,#0f5046);border-color:var(--good)}
+#scanBtn[disabled]{opacity:.5;cursor:progress}
 
-/* marker + probability bars */
-.bar{display:grid;grid-template-columns:62px 1fr 34px;gap:6px;
- align-items:center;font-size:9.5px;color:#a9cbe8;margin:3px 0}
-.track{height:7px;border-radius:4px;background:#0c2033;overflow:hidden}
-.fill{height:100%;width:0%;border-radius:4px;transition:width .45s ease}
-.bar .val{text-align:right;font-variant-numeric:tabular-nums;color:#cfe7fa}
+/* ---------- bottom transport ---------- */
+#bar{position:fixed;z-index:6;bottom:20px;left:50%;transform:translateX(-50%);
+ width:min(760px,calc(100vw - 420px));padding:14px 20px 12px;border-radius:16px;
+ background:var(--glass);backdrop-filter:blur(16px);
+ border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.bar-top{display:flex;align-items:baseline;gap:14px}
+#stageName{font-size:15px;font-weight:650;color:var(--ink);letter-spacing:.2px;flex:none}
+#stageDesc{font-size:12.5px;color:var(--ink-dim);line-height:1.45;flex:1}
+#scrubber{width:100%;margin:12px 0 0;accent-color:var(--accent);cursor:pointer;height:20px}
+.bar-foot{display:flex;align-items:center;gap:10px;margin-top:4px}
+.chip{padding:8px 14px;border-radius:9px;border:1px solid var(--line);
+ background:rgba(12,28,46,.8);color:var(--ink);font-size:12.5px;min-height:38px}
+.chip:hover{background:#17405f;border-color:var(--accent)}
+.chip.on{background:#0e5b80;border-color:var(--accent);color:#eafcff}
+.bar-foot .spacer{flex:1}
+#dots{display:flex;gap:5px}
+.dot-step{width:26px;height:4px;border-radius:2px;background:rgba(120,200,245,.2)}
+.dot-step.on{background:var(--accent)}
+
+/* ---------- details drawer ---------- */
+#detailsBtn{position:fixed;z-index:7;top:18px;right:20px;padding:10px 16px;
+ border-radius:10px;border:1px solid var(--line);background:var(--glass);
+ backdrop-filter:blur(16px);color:var(--ink);font-size:12.5px;min-height:40px}
+#detailsBtn:hover{border-color:var(--accent)}
+#details{position:fixed;z-index:6;top:0;right:0;height:100%;width:330px;
+ padding:70px 20px 20px;overflow-y:auto;
+ background:rgba(5,12,22,.95);backdrop-filter:blur(18px);
+ border-left:1px solid var(--line);
+ transform:translateX(100%);transition:transform .32s cubic-bezier(.4,0,.2,1)}
+#details.open{transform:translateX(0)}
+#details h2{font-size:10px;letter-spacing:1.4px;color:var(--ink-faint);
+ font-weight:700;margin:22px 0 10px}
+#details h2:first-of-type{margin-top:0}
+#lossChart{width:100%;height:70px;display:block;border-radius:8px;background:#060f1b}
+.key{display:flex;gap:12px;font-size:10.5px;color:var(--ink-faint);margin-top:6px}
+.key i{display:inline-block;width:9px;height:2px;vertical-align:middle;margin-right:4px}
+
+.bar2{display:grid;grid-template-columns:64px 1fr 40px;gap:8px;
+ align-items:center;font-size:11px;color:var(--ink-dim);margin:5px 0}
+.track{height:8px;border-radius:4px;background:#0b1e30;overflow:hidden}
+.fill{height:100%;width:0%;border-radius:4px;transition:width .4s ease}
+.bar2 .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 .prob .fill{background:linear-gradient(90deg,#1d6f8f,#4fe3ff)}
 .prob.top .fill{background:linear-gradient(90deg,#0f8f6d,#4dffc4)}
-.prob.top{color:#8dffe0;font-weight:700}
+.prob.top{color:var(--good);font-weight:650}
 .mk .fill{background:linear-gradient(90deg,#6b3d8f,#c479ff)}
 
-#lossChart{width:100%;height:62px;display:block;border-radius:6px;background:#06111d}
-.chart-key{display:flex;gap:10px;font-size:9px;color:#86aac9;margin-top:4px}
-.chart-key i{display:inline-block;width:8px;height:2px;vertical-align:middle;margin-right:3px}
+#cm{display:grid;grid-template-columns:34px repeat(6,1fr);gap:2px}
+#cm div{font-size:9px;text-align:center;padding:4px 0;border-radius:3px;color:var(--ink)}
+#cm .hd{color:var(--ink-faint);font-size:8.5px}
+.note{font-size:10.5px;color:var(--ink-faint);margin-top:8px;line-height:1.55}
+#details select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);
+ background:#0b1c30;color:var(--ink);font-size:12.5px;font-family:inherit;min-height:38px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pick button{padding:9px;border-radius:9px;border:1px solid var(--line);
+ background:#0b1c30;color:var(--ink);font-size:11.5px;min-height:38px}
+.pick button.on{background:#0e5b80;border-color:var(--accent)}
 
-/* confusion matrix */
-#cm{display:grid;grid-template-columns:30px repeat(6,1fr);gap:2px;margin-top:6px}
-#cm div{font-size:8px;text-align:center;padding:3px 0;border-radius:3px;
- color:#cfe6f8;line-height:1.1}
-#cm .hd{color:#7fa6c6;background:none;font-size:7.5px;letter-spacing:.2px}
-.cm-note{font-size:9px;color:#7fa0bd;margin-top:4px;line-height:1.4}
-
-#timeline{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);
- width:min(720px,70vw);padding:11px 16px;border-radius:13px;
- background:rgba(5,13,25,.93);backdrop-filter:blur(12px);
- border:1px solid rgba(112,202,248,.26);box-shadow:0 12px 36px rgba(0,0,0,.68)}
-.tl-top{display:flex;justify-content:space-between;align-items:baseline}
-#phaseName{font-size:12px;font-weight:700;color:#72e5ff;letter-spacing:.4px}
-#phaseDesc{font-size:10.5px;color:#bfd9f0;margin-top:3px;min-height:14px}
-input[type="range"]{width:100%;margin-top:7px;accent-color:#45dcff;cursor:pointer}
-.ticks{display:grid;grid-template-columns:repeat(6,1fr);font-size:9px;
- color:#7fa3c2;margin-top:3px;text-align:center}
-
-#banner{position:fixed;z-index:7;top:50%;left:50%;transform:translate(-50%,-50%);
- padding:12px 22px;border-radius:11px;text-align:center;pointer-events:none;
- background:rgba(6,20,34,.92);border:1px solid #58d6ff;
- font-size:13px;color:#e8faff;opacity:0;transition:opacity .4s ease;max-width:440px;line-height:1.5}
-#banner.show{opacity:1}
-#banner b{color:#5ff7cf}
-
+/* ---------- overlays ---------- */
+#legend{position:fixed;z-index:4;bottom:20px;left:20px;pointer-events:none;
+ font-size:11px;color:var(--ink-dim);line-height:1.9;opacity:0;transition:opacity .5s ease}
+#legend.show{opacity:1}
+.lg{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+#banner{position:fixed;z-index:7;top:88px;left:50%;transform:translateX(-50%) translateY(-8px);
+ padding:13px 24px;border-radius:12px;text-align:center;pointer-events:none;
+ background:rgba(6,20,34,.93);border:1px solid rgba(95,228,255,.5);
+ font-size:14px;color:#eafaff;opacity:0;max-width:520px;line-height:1.55;
+ transition:opacity .45s ease,transform .45s ease}
+#banner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#banner b{color:var(--good);font-weight:650}
 #loading{position:fixed;z-index:20;inset:0;display:flex;flex-direction:column;
- gap:9px;align-items:center;justify-content:center;background:#03060f;
- color:#7ce2ff;font-size:15px}
-#toast{display:none;position:fixed;z-index:12;bottom:104px;left:50%;
- transform:translateX(-50%);padding:6px 13px;border-radius:8px;
- background:rgba(15,44,68,.92);border:1px solid #59c8ff;color:#e6f7ff;font-size:11px}
-#legend{position:fixed;z-index:4;bottom:14px;left:12px;pointer-events:none;
- padding:8px 11px;border-radius:9px;background:rgba(5,13,25,.84);
- border:1px solid rgba(112,202,248,.22);font-size:9.5px;color:#c9e4f8;line-height:1.65}
-.lg{display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
-#footnote{position:fixed;z-index:4;bottom:14px;right:12px;width:280px;
- font-size:8.5px;color:#5e7e9b;line-height:1.5;text-align:right;pointer-events:none}
+ gap:10px;align-items:center;justify-content:center;background:var(--bg);color:var(--accent)}
+#loading small{color:var(--ink-faint);font-size:12px}
+#note{position:fixed;z-index:4;bottom:18px;right:20px;width:250px;
+ font-size:9.5px;color:#4e6a84;line-height:1.6;text-align:right;pointer-events:none}
+#details.open ~ #note{opacity:0}
+
+@media (max-width:1100px){
+ #card{top:auto;bottom:150px;transform:none;width:240px}
+ #bar{width:calc(100vw - 40px)}
+ #note{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+ #details{transition:none}
+ #banner{transition:none}
+}
 </style>
 
 <script type="importmap">
@@ -112,117 +157,97 @@ input[type="range"]{width:100%;margin-top:7px;accent-color:#45dcff;cursor:pointe
 <body>
 <div id="view3d"></div>
 <div id="vignette"></div>
-<div id="toast"></div>
 <div id="banner"></div>
 
 <div id="loading">
  <div>Training the diagnostic network…</div>
- <div style="font-size:11px;color:#7397b8">Loading 3D anatomical atlas</div>
+ <small>Loading 3D anatomical atlas</small>
 </div>
 
-<!-- ============ LEFT: AI DIAGNOSIS ============ -->
-<div class="panel" id="left">
- <h2>AI-Based Nanomedicine</h2>
- <div class="sub">Multi-cancer diagnosis &amp; targeted drug delivery<br>
-  Malla Reddy University · Data Science Batch 05</div>
+<div id="brand">
+ <h1>AI-Based Nanomedicine</h1>
+ <p>Multi-cancer diagnosis &amp; targeted therapy<br>Malla Reddy University · Data Science Batch 05</p>
+</div>
 
- <label>1 · DIAGNOSTIC NETWORK</label>
- <div class="card">
-  <canvas id="lossChart" width="560" height="124"></canvas>
-  <div class="chart-key">
-   <span><i style="background:#ff7aa8"></i>training loss</span>
-   <span><i style="background:#4dffc4"></i>validation accuracy</span>
-  </div>
-  <div class="metric" style="margin-top:6px"><span>Architecture</span><strong>8 → 16 → 6 MLP</strong></div>
-  <div class="metric"><span>Training cases</span><strong id="mTrain">—</strong></div>
-  <div class="metric"><span>Epoch</span><strong id="mEpoch">0</strong></div>
-  <div class="metric"><span>Test accuracy</span><strong id="mAcc">—</strong></div>
+<button id="detailsBtn" aria-expanded="false" aria-controls="details">AI details</button>
+
+<!-- the one card: its contents change with the stage -->
+<section id="card" aria-live="polite">
+ <div id="cardTitle">DIAGNOSIS</div>
+ <p class="headline" id="cardHead">No patient scanned</p>
+ <p class="subline" id="cardSub">The network is trained and waiting. Scan a patient to pick the target.</p>
+ <div class="rows" id="cardRows"></div>
+ <button id="scanBtn" disabled>Scan patient</button>
+</section>
+
+<div id="bar">
+ <div class="bar-top">
+  <span id="stageName">Atlas</span>
+  <span id="stageDesc">A whole-body 3D atlas. Scan a patient to begin.</span>
  </div>
-
- <label>2 · PATIENT BIOMARKER PANEL</label>
- <div class="card" id="markerBars"></div>
- <button id="scanBtn" style="margin-top:8px" disabled>⚕ Scan New Patient</button>
-
- <label>3 · CLASSIFIER OUTPUT</label>
- <div class="card" id="probBars"></div>
- <div class="card" style="margin-top:6px">
-  <div class="metric"><span>Predicted</span><strong id="mPred">—</strong></div>
-  <div class="metric"><span>Confidence</span><strong id="mConf">—</strong></div>
-  <div class="metric"><span>Ground truth</span><strong id="mTrue">—</strong></div>
- </div>
-
- <label>MANUAL OVERRIDE (TEACHING MODE)</label>
- <div class="grid2" id="cancerButtons">
-  <button data-c="liver" class="selected">Liver (HCC)</button>
-  <button data-c="brain">Brain (GBM)</button>
-  <button data-c="lung">Lung (NSCLC)</button>
-  <button data-c="blood">Blood (Leukemia)</button>
-  <button data-c="skin">Skin (Melanoma)</button>
-  <button data-c="bone">Bone (Osteosarcoma)</button>
+ <input id="scrubber" type="range" min="0" max="1" step="0.002" value="0.02"
+        aria-label="Sequence position">
+ <div class="bar-foot">
+  <button class="chip" id="playBtn">▶ Play</button>
+  <button class="chip" id="replayBtn">↺ Restart</button>
+  <div class="spacer"></div>
+  <div id="dots" aria-hidden="true"></div>
  </div>
 </div>
 
-<!-- ============ RIGHT: DELIVERY + MODEL QUALITY ============ -->
-<div class="panel" id="right">
- <h3>TARGETED DELIVERY</h3>
- <div class="sub" style="margin-bottom:6px">Live state of the nanotube carrier</div>
- <div class="card" style="margin-top:0">
-  <div class="metric"><span>Target organ</span><strong id="mOrgan">Liver</strong></div>
-  <div class="metric"><span>Surface receptor</span><strong id="mBio">GPC3 / ASGPR</strong></div>
-  <div class="metric"><span>Carrier</span><strong>Carbon nanotube</strong></div>
-  <div class="metric"><span>Ligand match</span><strong id="mMatch">awaiting</strong></div>
-  <div class="metric"><span>Drug released</span><strong id="mUptake">0%</strong></div>
-  <div class="metric"><span>Tumour viability</span><strong id="mBurden">100%</strong></div>
-  <div class="metric"><span>Healthy cells harmed</span><strong id="mSafe">0</strong></div>
- </div>
+<aside id="details" aria-label="AI model details">
+ <h2>DIAGNOSTIC NETWORK</h2>
+ <canvas id="lossChart" width="600" height="140"></canvas>
+ <div class="key"><span><i style="background:#ff7aa8"></i>training loss</span>
+  <span><i style="background:#4dffc4"></i>validation accuracy</span></div>
+ <div class="row"><span>Architecture</span><b>8 → 16 → 6 MLP</b></div>
+ <div class="row"><span>Split</span><b id="mTrain">—</b></div>
+ <div class="row"><span>Epoch</span><b id="mEpoch">0</b></div>
+ <div class="row"><span>Test accuracy</span><b id="mAcc" class="good">—</b></div>
 
- <label>CONFUSION MATRIX (HELD-OUT TEST SET)</label>
+ <h2>PATIENT BIOMARKERS</h2>
+ <div id="markerBars"></div>
+
+ <h2>CLASS PROBABILITIES</h2>
+ <div id="probBars"></div>
+
+ <h2>CONFUSION MATRIX · HELD-OUT TEST SET</h2>
  <div id="cm"></div>
- <div class="cm-note">Rows = true type, columns = predicted.
-  Brain and skin overlap on S-100B, so the MIA marker is what separates them.</div>
+ <p class="note">Rows = true type, columns = predicted. Brain and skin both raise
+  S-100B, so MIA is the marker that separates them.</p>
 
- <label>VIEW</label>
- <div class="grid3">
-  <button data-s="0.5" class="active">0.5×</button>
-  <button data-s="1.0">1.0×</button>
-  <button id="freeCamBtn">Free cam</button>
+ <h2>TARGET OVERRIDE</h2>
+ <div class="pick" id="cancerButtons">
+  <button data-c="liver" class="on">Liver</button>
+  <button data-c="brain">Brain</button>
+  <button data-c="lung">Lung</button>
+  <button data-c="blood">Blood</button>
+  <button data-c="skin">Skin</button>
+  <button data-c="bone">Bone</button>
  </div>
- <div class="grid2" style="margin-top:5px">
-  <button id="playBtn">▶ Play sequence</button>
-  <button id="replayBtn">↺ Restart</button>
+
+ <h2>VIEW</h2>
+ <div class="pick">
+  <button id="speedBtn">Speed 0.5×</button>
+  <button id="freeCamBtn">Free camera</button>
  </div>
- <label>MODEL SEX</label>
- <select id="sex">
+ <select id="sex" aria-label="Model sex" style="margin-top:6px">
   <option value="male">Male anatomy</option>
   <option value="female">Female anatomy</option>
  </select>
-</div>
+</aside>
 
 <div id="legend">
- <div class="lg"><span class="dot" style="background:#ff4d7d;box-shadow:0 0 6px #ff4d7d"></span>Cancer cell (over-expressed receptors)</div>
- <div class="lg"><span class="dot" style="background:#7fd4ff"></span>Healthy cell (no target receptor)</div>
+ <div class="lg"><span class="dot" style="background:#ff4d7d;box-shadow:0 0 7px #ff4d7d"></span>Cancer cell</div>
+ <div class="lg"><span class="dot" style="background:#7fd4ff"></span>Healthy cell</div>
  <div class="lg"><span class="dot" style="background:#c21833"></span>Red blood cell</div>
- <div class="lg"><span class="dot" style="background:#e8f0ff"></span>White blood cell</div>
- <div class="lg"><span class="dot" style="background:#4ef7be;box-shadow:0 0 6px #4ef7be"></span>Nanotube carrier &amp; drug payload</div>
+ <div class="lg"><span class="dot" style="background:#4ef7be;box-shadow:0 0 7px #4ef7be"></span>Nanotube &amp; drug</div>
 </div>
 
-<div id="timeline">
- <div class="tl-top">
-  <span id="phaseName">1 · ANATOMICAL ATLAS</span>
-  <span id="pctLabel" style="font-size:11px;color:#6cebd0">3%</span>
- </div>
- <div id="phaseDesc">Whole-body 3D atlas. Run a patient scan to let the network choose the target.</div>
- <input id="scrubber" type="range" min="0" max="1" step="0.002" value="0.03">
- <div class="ticks">
-  <span>Atlas</span><span>Diagnose</span><span>Bloodstream</span>
-  <span>Targeting</span><span>Release</span><span>Apoptosis</span>
- </div>
-</div>
-
-<div id="footnote">
- Academic research prototype. The network is trained in your browser on
- <b>synthetic</b> biomarker data generated from published marker associations,
- not on patient records. Not a clinical tool.<br>
+<div id="note">
+ Academic research prototype. The network trains in your browser on <b>synthetic</b>
+ biomarker data generated from published marker associations, not patient records.
+ Not a clinical tool.<br>
  Anatomy: BodyParts3D © DBCLS (CC BY 4.0); female body: MakeHuman (CC0);
  via open-anatomy-3d (CC BY 4.0).
 </div>
@@ -232,80 +257,70 @@ import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {EffectComposer} from "three/addons/postprocessing/EffectComposer.js";
+import {RenderPass} from "three/addons/postprocessing/RenderPass.js";
+import {UnrealBloomPass} from "three/addons/postprocessing/UnrealBloomPass.js";
+import {ShaderPass} from "three/addons/postprocessing/ShaderPass.js";
+import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
 
 /* =====================================================================
-   PART 1 — THE AI MODEL
-   A real multilayer perceptron, trained here in the browser.
-   Data is synthetic: each cancer type is a Gaussian cluster in an
-   8-marker space, with means taken from which markers are clinically
-   associated with that cancer. Classes deliberately overlap, so the
-   network has to actually learn, and the confusion matrix is honest.
+   PART 1 — THE DIAGNOSTIC NETWORK
+   A real MLP trained in the browser. Data is synthetic: each cancer type
+   is a Gaussian cluster in an 8-marker space, centred on the markers
+   clinically associated with it. The clusters overlap on purpose, so the
+   network has to learn and the confusion matrix stays honest.
    ===================================================================== */
 
 const MARKERS = ["AFP","CEA","CYFRA 21-1","S-100B","MIA","β2-M","LDH","ALP"];
 const CLASSES = ["liver","lung","brain","skin","blood","bone"];
-const CLASS_SHORT = {liver:"Liver",lung:"Lung",brain:"Brain",skin:"Skin",blood:"Blood",bone:"Bone"};
-
-// mean marker level per cancer type (arbitrary standardised units)
+const SHORT = {liver:"Liver",lung:"Lung",brain:"Brain",skin:"Skin",blood:"Blood",bone:"Bone"};
 const PROFILES = {
- liver: [3.4, 1.2, 0.6, 0.3, 0.2, 0.8, 1.4, 2.0],
- lung:  [0.3, 2.2, 3.3, 0.4, 0.3, 0.9, 1.5, 0.8],
- brain: [0.2, 0.4, 0.5, 3.0, 0.9, 1.0, 1.8, 0.6],
- skin:  [0.2, 0.5, 0.6, 2.6, 3.2, 1.1, 2.0, 0.7],
- blood: [0.2, 0.4, 0.5, 0.4, 0.3, 3.3, 3.0, 1.0],
- bone:  [0.3, 0.5, 0.6, 0.5, 0.4, 1.0, 2.2, 3.5]
+ liver:[3.4,1.2,0.6,0.3,0.2,0.8,1.4,2.0],
+ lung: [0.3,2.2,3.3,0.4,0.3,0.9,1.5,0.8],
+ brain:[0.2,0.4,0.5,3.0,0.9,1.0,1.8,0.6],
+ skin: [0.2,0.5,0.6,2.6,3.2,1.1,2.0,0.7],
+ blood:[0.2,0.4,0.5,0.4,0.3,3.3,3.0,1.0],
+ bone: [0.3,0.5,0.6,0.5,0.4,1.0,2.2,3.5]
 };
-const SIGMA = 0.62;
-const PER_CLASS = 180;
+const SIGMA = 0.62, PER_CLASS = 180;
 
-function mulberry32(a){
- return function(){
-  a |= 0; a = a + 0x6D2B79F5 | 0;
-  let t = Math.imul(a ^ a >>> 15, 1 | a);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
- };
-}
+const mulberry32 = a => () => {
+ a |= 0; a = a + 0x6D2B79F5 | 0;
+ let t = Math.imul(a ^ a >>> 15, 1 | a);
+ t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+ return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
 const rand = mulberry32(20260328);
-function gauss(){ // Box-Muller
+function gauss(){
  let u = 0, v = 0;
  while (u === 0) u = rand();
  while (v === 0) v = rand();
  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-// ---- build the dataset ----
 const samples = [];
 for (let c = 0; c < CLASSES.length; c++) {
  const mu = PROFILES[CLASSES[c]];
- for (let i = 0; i < PER_CLASS; i++) {
-  const x = mu.map(m => Math.max(0, m + gauss() * SIGMA));
-  samples.push({ x, y: c });
- }
+ for (let i = 0; i < PER_CLASS; i++) samples.push({x: mu.map(m => Math.max(0, m + gauss() * SIGMA)), y: c});
 }
-for (let i = samples.length - 1; i > 0; i--) { // shuffle
+for (let i = samples.length - 1; i > 0; i--) {
  const j = Math.floor(rand() * (i + 1));
  [samples[i], samples[j]] = [samples[j], samples[i]];
 }
-const nTrain = Math.floor(samples.length * 0.70);
-const nVal   = Math.floor(samples.length * 0.15);
-const train  = samples.slice(0, nTrain);
-const val    = samples.slice(nTrain, nTrain + nVal);
-const test   = samples.slice(nTrain + nVal);
+const nTrain = Math.floor(samples.length * 0.7), nVal = Math.floor(samples.length * 0.15);
+const train = samples.slice(0, nTrain);
+const val   = samples.slice(nTrain, nTrain + nVal);
+const test  = samples.slice(nTrain + nVal);
 
-// standardise using training statistics only (no leakage)
 const NF = MARKERS.length;
 const mean = new Array(NF).fill(0), std = new Array(NF).fill(0);
 for (const s of train) for (let f = 0; f < NF; f++) mean[f] += s.x[f] / train.length;
 for (const s of train) for (let f = 0; f < NF; f++) std[f] += (s.x[f] - mean[f]) ** 2 / train.length;
 for (let f = 0; f < NF; f++) std[f] = Math.sqrt(std[f]) || 1;
-const norm = x => x.map((v, f) => (v - mean[f]) / std[f]);
-for (const s of samples) s.z = norm(s.x);
+for (const s of samples) s.z = s.x.map((v, f) => (v - mean[f]) / std[f]);
 
-// ---- the network: 8 -> 16 (tanh) -> 6 (softmax) ----
 const NH = 16, NC = CLASSES.length;
-const mat = (r, c, scale) => Array.from({length: r}, () =>
- Array.from({length: c}, () => (rand() * 2 - 1) * scale));
+const mat = (r, c, k) => Array.from({length:r}, () => Array.from({length:c}, () => (rand() * 2 - 1) * k));
 let W1 = mat(NF, NH, Math.sqrt(2 / NF)), b1 = new Array(NH).fill(0);
 let W2 = mat(NH, NC, Math.sqrt(2 / NH)), b2 = new Array(NC).fill(0);
 
@@ -326,25 +341,24 @@ function forward(z){
  let sum = 0;
  for (let k = 0; k < NC; k++) { o[k] = Math.exp(o[k] - mx); sum += o[k]; }
  for (let k = 0; k < NC; k++) o[k] /= sum;
- return { h, p: o };
+ return {h, p:o};
 }
-
 const LR = 0.45, EPOCHS = 420;
 function trainEpoch(){
  const gW1 = mat(NF, NH, 0), gb1 = new Array(NH).fill(0);
  const gW2 = mat(NH, NC, 0), gb2 = new Array(NC).fill(0);
  let loss = 0;
  for (const s of train) {
-  const { h, p } = forward(s.z);
+  const {h, p} = forward(s.z);
   loss -= Math.log(Math.max(p[s.y], 1e-12));
-  const dO = p.slice(); dO[s.y] -= 1;              // dL/dlogits for softmax+CE
+  const dO = p.slice(); dO[s.y] -= 1;
   const dH = new Array(NH).fill(0);
   for (let k = 0; k < NC; k++) {
    gb2[k] += dO[k];
    for (let j = 0; j < NH; j++) { gW2[j][k] += h[j] * dO[k]; dH[j] += W2[j][k] * dO[k]; }
   }
   for (let j = 0; j < NH; j++) {
-   const d = dH[j] * (1 - h[j] * h[j]);            // tanh'
+   const d = dH[j] * (1 - h[j] * h[j]);
    gb1[j] += d;
    for (let f = 0; f < NF; f++) gW1[f][j] += s.z[f] * d;
   }
@@ -358,37 +372,634 @@ function trainEpoch(){
 }
 const accuracyOn = set => {
  let ok = 0;
- for (const s of set) {
-  const p = forward(s.z).p;
-  if (p.indexOf(Math.max(...p)) === s.y) ok++;
- }
+ for (const s of set) { const p = forward(s.z).p; if (p.indexOf(Math.max(...p)) === s.y) ok++; }
  return ok / set.length;
 };
 
-// ---- self-check: the network must actually learn something ----
-function selfCheck(){
- const before = accuracyOn(test);
- const probe = forward(test[0].z).p;
- const total = probe.reduce((a, b) => a + b, 0);
- console.assert(Math.abs(total - 1) < 1e-6, "softmax must sum to 1, got " + total);
- console.assert(before > 0.05, "untrained net should still produce valid output");
- return before;
-}
-const accBefore = selfCheck();
+// self-check: softmax must be a distribution, and training must actually help
+const probe = forward(test[0].z).p;
+console.assert(Math.abs(probe.reduce((a, b) => a + b, 0) - 1) < 1e-6, "softmax must sum to 1");
+const accBefore = accuracyOn(test);
 
-/* ---------- training visualisation ---------- */
-const lossHist = [], accHist = [];
-let epoch = 0, trained = false, testAcc = 0;
+/* =====================================================================
+   PART 2 — SCENE
+   ===================================================================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070e);
+scene.fog = new THREE.FogExp2(0x05070e, 0.02);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.008, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.getElementById("view3d").appendChild(renderer.domElement);
+
+/* ---- cinematic post: bloom + grain/vignette, with an FPS escape hatch ---- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+// threshold high on purpose: only the emissive bits (payload, ligands, receptors)
+// should glow. A low threshold blooms the whole body into silver mush.
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.6, 0.88);
+composer.addPass(bloom);
+const GrainShader = {
+ uniforms:{tDiffuse:{value:null}, uTime:{value:0}, uAmount:{value:0.022}},
+ vertexShader:`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`
+  uniform sampler2D tDiffuse; uniform float uTime; uniform float uAmount;
+  varying vec2 vUv;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  void main(){
+   vec4 c = texture2D(tDiffuse, vUv);
+   float g = hash(vUv * vec2(1920.0,1080.0) + uTime) - 0.5;
+   c.rgb += g * uAmount;                                  // film grain
+   float d = distance(vUv, vec2(0.5));
+   c.rgb *= smoothstep(0.95, 0.35, d) * 0.35 + 0.65;      // lens falloff
+   gl_FragColor = c;
+  }`
+};
+const grainPass = new ShaderPass(GrainShader);
+composer.addPass(grainPass);
+composer.addPass(new OutputPass());
+let usePost = true, fpsFrames = 0, fpsTime = 0, fpsChecked = false;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 0.1;
+controls.maxDistance = 30;
+
+scene.add(new THREE.HemisphereLight(0xdceeff, 0x2a1a22, 1.25));
+const keyLight = new THREE.DirectionalLight(0xfff4ea, 2.2); keyLight.position.set(5, 8, 7);
+const rimLight = new THREE.DirectionalLight(0x4ad4ff, 2.0); rimLight.position.set(-7, 4, -6);
+const backFill = new THREE.PointLight(0xff5577, 12, 30); backFill.position.set(0, -3, -5);
+const drugLight = new THREE.PointLight(0x42ffbe, 0, 14);
+const travelLight = new THREE.PointLight(0xffd9c4, 0, 9);   // rides with the camera in the vessel
+scene.add(keyLight, rimLight, backFill, drugLight, travelLight);
+
+const CANCERS = {
+ liver:{name:"Liver (HCC)", organ:"Liver", node:"liver", bio:"GPC3 / ASGPR", color:0xff3b6e, at:[0.16,1.06,0.14]},
+ brain:{name:"Brain (GBM)", organ:"Brain", node:"brain", bio:"IL13Rα2", color:0xe83b74, at:[0,1.66,0.08]},
+ lung: {name:"Lung (NSCLC)", organ:"Right lung", node:"lung_r", bio:"EGFR / PD-L1", color:0xf03362, at:[0.22,1.32,0.14]},
+ blood:{name:"Blood (Leukemia)", organ:"Vascular tree", node:"vessels", bio:"CD19 / CD33", color:0x16b8eb, at:[0,1.18,0.14]},
+ skin: {name:"Skin (Melanoma)", organ:"Dermal layer", node:"skin", bio:"MC1R / GD2", color:0xff6a2b, at:[0.24,1.24,0.2]},
+ bone: {name:"Bone (Osteosarcoma)", organ:"Skeleton", node:"skeleton", bio:"GD2 / EphA2", color:0xffa624, at:[0.18,0.72,0.12]}
+};
+let active = CANCERS.liver;
+
+const showBanner = html => {
+ const el = document.getElementById("banner");
+ el.innerHTML = html; el.classList.add("show");
+ clearTimeout(showBanner._t);
+ showBanner._t = setTimeout(() => el.classList.remove("show"), 4600);
+};
+
+/* ---------------- Stage A: atlas ---------------- */
+const ORGAN_PALETTE = {
+ liver:0x9b3328, brain:0xd49a9e, lung_l:0xc86b7a, lung_r:0xc86b7a, heart:0xa81f35,
+ stomach:0xd99b78, kidney_l:0x7a2634, kidney_r:0x7a2634, small_intestine:0xd48a7a,
+ colon:0xb86b68, skeleton:0xe3dac6, muscles:0xd8c3b4, vessels:0x4b749f, nerves:0xe8d876
+};
+const macroStage = new THREE.Group(); scene.add(macroStage);
+let loadedScene = null;
+let layerMeshes = {body:[], targetOrgan:[], otherOrgans:[], vessel:[]};
+let organCenter = new THREE.Vector3(...active.at);
+
+const modestyGuard = new THREE.Mesh(
+ new THREE.CapsuleGeometry(0.11, 0.09, 8, 16),
+ new THREE.MeshStandardMaterial({color:0x14263a, roughness:0.85, transparent:true, opacity:0.92}));
+modestyGuard.rotation.x = Math.PI / 2;
+modestyGuard.visible = false;
+macroStage.add(modestyGuard);
+
+const targetHalo = new THREE.Mesh(
+ new THREE.SphereGeometry(1, 24, 18),
+ new THREE.MeshBasicMaterial({color:active.color, transparent:true, opacity:0.18,
+  blending:THREE.AdditiveBlending, depthWrite:false}));
+macroStage.add(targetHalo);
+
+/* ---------------- the dive tunnel ----------------
+   Attached to the camera, so it always sits dead ahead. During the dive it
+   rushes past and hides the cut between the atlas and the bloodstream —
+   the camera never teleports, it flies through tissue. */
+function tissueTexture(){
+ const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+ const g = c.getContext("2d");
+ g.fillStyle = "#4a0d16"; g.fillRect(0, 0, 512, 512);
+ for (let i = 0; i < 900; i++) {                       // fibrous strands
+  const x = Math.random() * 512, y = Math.random() * 512;
+  const len = 18 + Math.random() * 70, a = Math.random() * Math.PI;
+  g.strokeStyle = `rgba(${150 + Math.random() * 90|0},${30 + Math.random() * 50|0},${50 + Math.random() * 45|0},${0.1 + Math.random() * 0.4})`;
+  g.lineWidth = 0.6 + Math.random() * 2.6;
+  g.beginPath(); g.moveTo(x, y);
+  g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+ }
+ for (let i = 0; i < 260; i++) {                       // cell nuclei
+  const x = Math.random() * 512, y = Math.random() * 512, r = 2 + Math.random() * 7;
+  const rg = g.createRadialGradient(x, y, 0, x, y, r);
+  rg.addColorStop(0, "rgba(255,170,185,.55)");
+  rg.addColorStop(1, "rgba(120,20,40,0)");
+  g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+ }
+ const t = new THREE.CanvasTexture(c);
+ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 6);
+ return t;
+}
+const tunnelTex = tissueTexture();
+const tunnelMat = new THREE.MeshStandardMaterial({
+ map:tunnelTex, emissiveMap:tunnelTex, emissive:0x90303c, emissiveIntensity:0.55,
+ side:THREE.BackSide, transparent:true, opacity:0, roughness:0.85, depthWrite:false});
+const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 2.6, 14, 40, 1, true), tunnelMat);
+tunnel.rotation.x = Math.PI / 2;      // lie along the camera's -Z
+tunnel.position.z = -6.2;
+camera.add(tunnel);
+const tunnelLight = new THREE.PointLight(0xff8a7a, 0, 8);
+tunnelLight.position.set(0, 0, -2);
+camera.add(tunnelLight);
+scene.add(camera);                    // camera must be in the graph for its children to render
+
+// streaks that rush past during the punch-through
+const STREAK_N = 90;
+const streakInst = new THREE.InstancedMesh(
+ new THREE.BoxGeometry(0.008, 0.008, 1),
+ new THREE.MeshBasicMaterial({color:0xffb8a4, transparent:true, opacity:0.3, blending:THREE.AdditiveBlending, depthWrite:false}),
+ STREAK_N);
+const streakMeta = Array.from({length:STREAK_N}, () => ({
+ a:Math.random() * Math.PI * 2, r:0.4 + Math.random() * 1.8,
+ z:-Math.random() * 12, speed:7 + Math.random() * 16, len:0.3 + Math.random() * 1.0}));
+streakInst.visible = false;
+camera.add(streakInst);
+
+/* ---------------- Stage B: the bloodstream ---------------- */
+const microStage = new THREE.Group();
+microStage.visible = false;
+scene.add(microStage);
+
+function endothelium(){
+ const c = document.createElement("canvas"); c.width = c.height = 512;
+ const g = c.getContext("2d");
+ g.fillStyle = "#5a5a5a"; g.fillRect(0, 0, 512, 512);
+ for (let y = 0; y < 512; y += 36) for (let x = 0; x < 512; x += 68) {
+  const ox = x + ((y / 36) % 2) * 34 + (Math.random() - .5) * 6, oy = y + (Math.random() - .5) * 5;
+  const rg = g.createRadialGradient(ox, oy, 2, ox, oy, 30);
+  rg.addColorStop(0, "rgba(215,215,215,.85)");
+  rg.addColorStop(.75, "rgba(130,130,130,.45)");
+  rg.addColorStop(1, "rgba(40,40,40,0)");
+  g.fillStyle = rg;
+  g.save(); g.translate(ox, oy); g.scale(1.4, .72);
+  g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill(); g.restore();
+ }
+ const t = new THREE.CanvasTexture(c);
+ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 2);
+ return t;
+}
+
+const arteryCurve = new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-16, 1.4, -2.0), new THREE.Vector3(-11, 0.2, 0.8),
+ new THREE.Vector3(-6, 1.0, -0.9), new THREE.Vector3(-1.5, -0.3, 0.9),
+ new THREE.Vector3(2.4, 0.5, -0.3), new THREE.Vector3(7, -0.2, 0.4),
+ new THREE.Vector3(11, 0.7, -0.8)
+]);
+
+// inner lumen (seen from inside) and an outer tissue sheath for depth
+const lumenMat = new THREE.MeshPhysicalMaterial({
+ color:0x8e2436, map:endothelium(), bumpMap:endothelium(), bumpScale:0.3,
+ emissive:0x2a0a12, emissiveIntensity:0.35,
+ roughness:0.42, metalness:0.0, clearcoat:0.5, clearcoatRoughness:0.6,
+ side:THREE.BackSide, transparent:true, opacity:0.96});
+const lumen = new THREE.Mesh(new THREE.TubeGeometry(arteryCurve, 180, 2.3, 40, false), lumenMat);
+microStage.add(lumen);
+
+const sheathMat = new THREE.MeshStandardMaterial({
+ color:0x4a1020, roughness:0.95, side:THREE.BackSide,
+ transparent:true, opacity:0.5, depthWrite:false});
+microStage.add(new THREE.Mesh(new THREE.TubeGeometry(arteryCurve, 90, 3.5, 24, false), sheathMat));
+
+const plasmaGeo = new THREE.BufferGeometry();
+const plasmaPos = new Float32Array(420 * 3);
+for (let i = 0; i < 420; i++) {
+ const u = Math.random(), pt = arteryCurve.getPointAt(u);
+ const a = Math.random() * Math.PI * 2, r = Math.random() * 2.0;
+ plasmaPos[i*3] = pt.x; plasmaPos[i*3+1] = pt.y + Math.cos(a) * r; plasmaPos[i*3+2] = pt.z + Math.sin(a) * r;
+}
+plasmaGeo.setAttribute("position", new THREE.BufferAttribute(plasmaPos, 3));
+const plasmaMat = new THREE.PointsMaterial({color:0xffc8d2, size:0.055, transparent:true,
+ opacity:0.3, blending:THREE.AdditiveBlending, depthWrite:false});
+microStage.add(new THREE.Points(plasmaGeo, plasmaMat));
+
+function biconcave(){
+ const pts = [];
+ for (let i = 0; i <= 20; i++) {
+  const u = i / 20;
+  pts.push(new THREE.Vector2(Math.sin(u * Math.PI) * 0.44,
+   Math.cos(u * Math.PI) * (0.07 + 0.115 * Math.sin(u * Math.PI))));
+ }
+ return new THREE.LatheGeometry(pts, 30);
+}
+const RBC_N = 90;
+const rbcMat = new THREE.MeshPhysicalMaterial({color:0xa5122a, roughness:0.3, clearcoat:0.5,
+ sheen:0.6, sheenColor:new THREE.Color(0xff6677), transparent:true});
+const rbcInst = new THREE.InstancedMesh(biconcave(), rbcMat, RBC_N);
+const rbcMeta = Array.from({length:RBC_N}, (_, i) => ({
+ // lanes start at 1.1, not 0: the centre of the lumen stays clear so the camera
+ // and the nanotube fly down it instead of through a red cell
+ slot:i / RBC_N, laneR:1.1 + (i % 6) * 0.17, angle:(i * 2.39996) % (Math.PI * 2),
+ speed:0.028 + (i % 5) * 0.004, spin:Math.random() * 2}));
+microStage.add(rbcInst);
+
+const WBC_N = 6;
+const wbcMat = new THREE.MeshPhysicalMaterial({color:0xe8f0ff, roughness:0.55, clearcoat:0.25,
+ transmission:0.25, thickness:0.5, transparent:true});
+const wbcInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.36, 3), wbcMat, WBC_N);
+const wbcMeta = Array.from({length:WBC_N}, (_, i) => ({slot:i / WBC_N + 0.1, angle:i * 1.6, speed:0.022}));
+microStage.add(wbcInst);
+
+/* ---- the carbon nanotube ---- */
+function hexLattice(){
+ const c = document.createElement("canvas"); c.width = 1024; c.height = 256;
+ const g = c.getContext("2d");
+ g.strokeStyle = "#fff"; g.lineWidth = 3; g.lineJoin = "round";
+ const R = 17, dx = R * 1.5, dy = R * Math.sqrt(3);
+ for (let row = -1; row * dy < 256 + dy; row++)
+  for (let col = -1; col * dx < 1024 + dx; col++) {
+   const ox = col * dx, oy = row * dy + (col % 2 ? dy / 2 : 0);
+   g.beginPath();
+   for (let k = 0; k <= 6; k++) {
+    const a = Math.PI / 3 * k;
+    k ? g.lineTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R)
+      : g.moveTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R);
+   }
+   g.stroke();
+  }
+ const t = new THREE.CanvasTexture(c);
+ t.wrapS = t.wrapT = THREE.RepeatWrapping;
+ return t;
+}
+const nano = new THREE.Group();
+const TUBE_LEN = 1.75, TUBE_R = 0.3;
+const latticeTex = hexLattice();
+const tubeWall = new THREE.Mesh(
+ new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_LEN, 44, 1, true),
+ new THREE.MeshStandardMaterial({color:0x9ef7ff, emissive:0x1f86a8, emissiveIntensity:1.7,
+  alphaMap:latticeTex, transparent:true, side:THREE.DoubleSide,
+  metalness:0.65, roughness:0.22, depthWrite:false}));
+tubeWall.rotation.z = Math.PI / 2;
+const tubeGlass = new THREE.Mesh(
+ new THREE.CylinderGeometry(TUBE_R * 0.93, TUBE_R * 0.93, TUBE_LEN, 32, 1, true),
+ new THREE.MeshPhysicalMaterial({color:0x2bd9ff, transparent:true, opacity:0.14,
+  roughness:0.08, side:THREE.DoubleSide, depthWrite:false}));
+tubeGlass.rotation.z = Math.PI / 2;
+const rimMat = new THREE.MeshStandardMaterial({color:0xaefaff, emissive:0x46dcff, emissiveIntensity:1.3});
+const rimA = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, 0.022, 10, 40), rimMat);
+const rimB = rimA.clone();
+rimA.rotation.y = rimB.rotation.y = Math.PI / 2;
+rimA.position.x = TUBE_LEN / 2; rimB.position.x = -TUBE_LEN / 2;
+nano.add(tubeWall, tubeGlass, rimA, rimB);
+
+const LIG_N = 8;
+const ligandMat = new THREE.MeshStandardMaterial({color:active.color, emissive:active.color, emissiveIntensity:1.0});
+const ligands = [];
+for (let i = 0; i < LIG_N; i++) {
+ const a = (i / LIG_N) * Math.PI * 2;
+ const arm = new THREE.Group();
+ arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6), ligandMat));
+ const head = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), ligandMat);
+ head.position.y = 0.13; arm.add(head);
+ arm.position.set(TUBE_LEN / 2 + 0.02, Math.cos(a) * TUBE_R * 0.8, Math.sin(a) * TUBE_R * 0.8);
+ arm.rotation.z = -Math.PI / 2 + Math.cos(a) * 0.5;
+ arm.rotation.x = Math.sin(a) * 0.5;
+ nano.add(arm); ligands.push(arm);
+}
+for (let i = 0; i < 10; i++) {                       // PEG strands
+ const a = (i / 10) * Math.PI * 2, pts = [];
+ for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(
+  -TUBE_LEN / 2 - k * 0.075,
+  Math.cos(a) * TUBE_R * (1 + k * 0.08) + Math.sin(k) * 0.03,
+  Math.sin(a) * TUBE_R * (1 + k * 0.08) + Math.cos(k) * 0.03));
+ nano.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+  new THREE.LineBasicMaterial({color:0x7fe8ff, transparent:true, opacity:0.35})));
+}
+const CARGO_N = 26;
+const cargoInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 10, 8),
+ new THREE.MeshStandardMaterial({color:0x3ff5bc, emissive:0x10a878, emissiveIntensity:1.5}), CARGO_N);
+const cargoMeta = Array.from({length:CARGO_N}, (_, i) => ({
+ u:(i + 0.5) / CARGO_N, r:Math.random() * TUBE_R * 0.55, a:Math.random() * Math.PI * 2}));
+nano.add(cargoInst);
+microStage.add(nano);
+
+/* ---- cancer cell ---- */
+const CELL_AT = new THREE.Vector3(7.2, -0.15, 0.4);
+const cancerCell = new THREE.Group();
+cancerCell.position.copy(CELL_AT);
+microStage.add(cancerCell);
+
+function lumpy(r, detail, amp){
+ const g = new THREE.IcosahedronGeometry(r, detail);
+ const p = g.attributes.position, v = new THREE.Vector3();
+ for (let i = 0; i < p.count; i++) {
+  v.fromBufferAttribute(p, i);
+  const n = Math.sin(v.x * 3.1) * Math.cos(v.y * 2.7) * Math.sin(v.z * 3.4);
+  v.multiplyScalar(1 + n * amp);
+  p.setXYZ(i, v.x, v.y, v.z);
+ }
+ g.computeVertexNormals();
+ return g;
+}
+const membraneMat = new THREE.MeshPhysicalMaterial({
+ color:active.color, emissive:active.color, emissiveIntensity:0.3,
+ roughness:0.3, clearcoat:0.8, transmission:0.45, thickness:1.0,
+ sheen:0.5, transparent:true, opacity:0.8});
+const membrane = new THREE.Mesh(lumpy(1.3, 4, 0.14), membraneMat);
+const nucleus = new THREE.Mesh(lumpy(0.54, 3, 0.1),
+ new THREE.MeshStandardMaterial({color:0x8b5cf6, emissive:0x4c1d95, emissiveIntensity:0.95, roughness:0.25}));
+cancerCell.add(membrane, nucleus);
+
+const REC_N = 46;
+const receptorMat = new THREE.MeshStandardMaterial({color:active.color, emissive:active.color, emissiveIntensity:1.2});
+const receptorInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.17, 7), receptorMat, REC_N);
+const receptorMeta = Array.from({length:REC_N}, (_, i) => {
+ const phi = Math.acos(1 - 2 * (i + .5) / REC_N), th = Math.PI * (1 + Math.sqrt(5)) * i;
+ return {dir:new THREE.Vector3().setFromSphericalCoords(1, phi, th)};
+});
+cancerCell.add(receptorInst);
+
+const BLEB_N = 30;
+const blebMat = new THREE.MeshStandardMaterial({color:0x7ce9d6, emissive:0x1d6b5e,
+ emissiveIntensity:0.5, transparent:true, opacity:0.8});
+const blebInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 12, 10), blebMat, BLEB_N);
+const blebMeta = Array.from({length:BLEB_N}, () => ({
+ dir:new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(),
+ dist:1.1 + Math.random() * 2.2}));
+cancerCell.add(blebInst);
+
+/* ---- healthy cells along the way ---- */
+const healthyMat = new THREE.MeshPhysicalMaterial({
+ color:0x8ad8ff, emissive:0x1d5f87, emissiveIntensity:0.22, roughness:0.28,
+ clearcoat:0.7, transmission:0.4, thickness:0.8, transparent:true, opacity:0.74});
+const healthyRecMat = new THREE.MeshStandardMaterial({color:0xaee8ff, emissive:0x2d7fa8, emissiveIntensity:0.55});
+const healthyCells = [];
+for (const [x, y, z, r] of [[-6.6, 1.0, 0.4, 0.82], [-2.4, -1.25, -0.5, 0.74], [1.6, 1.3, 0.5, 0.68]]) {
+ const g = new THREE.Group();
+ g.position.set(x, y, z);
+ g.add(new THREE.Mesh(lumpy(r, 3, 0.05), healthyMat));
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(r * 0.36, 16, 12),
+  new THREE.MeshStandardMaterial({color:0x4f7fa8, roughness:0.4})));
+ const n = 14, inst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.038, 8, 6), healthyRecMat, n);
+ const d = new THREE.Object3D();
+ for (let i = 0; i < n; i++) {
+  const phi = Math.acos(1 - 2 * (i + .5) / n), th = Math.PI * (1 + Math.sqrt(5)) * i;
+  d.position.setFromSphericalCoords(r * 1.02, phi, th);
+  d.updateMatrix(); inst.setMatrixAt(i, d.matrix);
+ }
+ g.add(inst);
+ microStage.add(g);
+ healthyCells.push({group:g, radius:r, flashed:false});
+}
+
+const bondInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6),
+ new THREE.MeshBasicMaterial({color:0x9effe8, transparent:true, opacity:0.9}), LIG_N);
+microStage.add(bondInst);
+
+const DRUG_N = 110;
+const drugInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8),
+ new THREE.MeshBasicMaterial({color:0x4ef7be}), DRUG_N);
+const drugMeta = Array.from({length:DRUG_N}, (_, i) => ({
+ phase:i / DRUG_N, speed:0.3 + Math.random() * 0.2, angle:Math.random() * Math.PI * 2,
+ radius:0.2 + Math.random() * 0.8, lift:0.35 + (Math.random() - .5) * 0.4}));
+microStage.add(drugInst);
+
+/* ---------------- anatomy ---------------- */
+function disposeTree(root){          // three.js never frees GPU memory on its own
+ root.traverse(o => {
+  if (!o.isMesh) return;
+  o.geometry?.dispose();
+  for (const m of [].concat(o.material || [])) {
+   for (const k of ["map","normalMap","bumpMap","roughnessMap","metalnessMap","emissiveMap","alphaMap"])
+    m[k]?.dispose();
+   m.dispose();
+  }
+ });
+}
+
+function classifyLayers(){
+ layerMeshes = {body:[], targetOrgan:[], otherOrgans:[], vessel:[]};
+ if (!loadedScene) return;
+ const targetName = (active.node || "").toLowerCase();
+ loadedScene.traverse(obj => {
+  if (!obj.isMesh) return;
+  let bucket = "body", paletteKey = null, isSkin = false, p = obj;
+  while (p) {
+   const n = (p.name || "").toLowerCase();
+   if (ORGAN_PALETTE[n] && !paletteKey) paletteKey = n;
+   // skin is hidden so you can see inside — unless it IS the target (melanoma)
+   if (n === "skin") {
+    if (targetName === "skin") { bucket = "targetOrgan"; break; }
+    isSkin = true; break;
+   }
+   if (n === targetName) { bucket = "targetOrgan"; break; }
+   if (n === "vessels") { bucket = "vessel"; break; }
+   if (n === "organs") { bucket = "otherOrgans"; break; }
+   if (n === "skeleton" || n === "muscles" || n === "nerves") { bucket = "body"; break; }
+   p = p.parent;
+  }
+  if (isSkin) { obj.visible = false; return; }
+  if (!obj.userData.cloned) { obj.material = obj.material.clone(); obj.userData.cloned = true; }
+  if (paletteKey && obj.material.color) {
+   obj.material.color.setHex(ORGAN_PALETTE[paletteKey]);
+   obj.material.roughness = 0.55;
+  }
+  layerMeshes[bucket].push(obj);
+ });
+ loadedScene.updateMatrixWorld(true);
+ const box = new THREE.Box3().setFromObject(loadedScene);
+ const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+ modestyGuard.position.set(c.x, box.min.y + size.y * 0.495, c.z + size.z * 0.14);
+ modestyGuard.scale.set(Math.max(size.x * 0.36, 0.8), 1.0, 0.7);
+}
+
+function syncTarget(){
+ organCenter.set(...active.at);
+ let radius = 0.16;
+ // skin and the vascular tree span the body, so their bounding-box centre is the
+ // pelvis. Keep the hand-placed anchor for those two.
+ // skin, vessels and skeleton all span the body, so their bounding-box centre is
+ // the pelvis. Use the hand-placed anchor instead (for bone, the femur, which is
+ // where osteosarcoma usually arises).
+ const wholeBody = ["skin","vessels","skeleton"].includes(active.node);
+ if (loadedScene && !wholeBody) {
+  const node = loadedScene.getObjectByName(active.node);
+  if (node) {
+   node.updateMatrixWorld(true);
+   const box = new THREE.Box3().setFromObject(node);
+   box.getCenter(organCenter);
+   radius = Math.max(...box.getSize(new THREE.Vector3()).toArray()) * 0.5 || 0.14;
+  }
+ }
+ classifyLayers();
+ targetHalo.position.copy(organCenter);
+ targetHalo.scale.setScalar(Math.min(radius * 1.5, 0.3));
+ targetHalo.material.color.setHex(active.color);
+ for (const m of [membraneMat, receptorMat, ligandMat]) {
+  m.color.setHex(active.color);
+  m.emissive?.setHex(active.color);
+ }
+ paintCard();
+}
+
+function selectCancer(key){
+ active = CANCERS[key];
+ document.querySelectorAll("#cancerButtons button").forEach(b =>
+  b.classList.toggle("on", b.dataset.c === key));
+ syncTarget();
+}
+
+function fallbackAnatomy(){
+ const g = new THREE.Group();
+ const sk = new THREE.Group(); sk.name = "skeleton";
+ const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 14),
+  new THREE.MeshStandardMaterial({color:ORGAN_PALETTE.skeleton, roughness:0.6}));
+ spine.position.set(0, 1.1, 0); sk.add(spine);
+ const organs = new THREE.Group(); organs.name = "organs";
+ for (const [name, pos, s] of [["liver",[.14,1.08,.08],[1.3,.75,.85]],
+   ["brain",[0,1.66,.02],[1,1,1]], ["lung_r",[.22,1.32,.04],[.9,1.3,.8]]]) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16),
+   new THREE.MeshStandardMaterial({color:ORGAN_PALETTE[name] || 0xcc8877, roughness:0.45}));
+  m.name = name; m.position.set(...pos); m.scale.set(...s);
+  organs.add(m);
+ }
+ g.add(sk, organs);
+ return g;
+}
+
+const gltfLoader = new GLTFLoader();
+try { gltfLoader.setMeshoptDecoder(MeshoptDecoder); } catch {}
+const MODELS = {
+ male:"https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb",
+ female:"https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb"
+};
+async function loadAnatomy(sex){
+ const withTimeout = (p, ms = 9000) =>
+  Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
+ try {
+  if (loadedScene) { macroStage.remove(loadedScene); disposeTree(loadedScene); }
+  const gltf = await withTimeout(gltfLoader.loadAsync(MODELS[sex]));
+  loadedScene = gltf.scene;
+  macroStage.add(loadedScene);
+ } catch {
+  if (loadedScene) { macroStage.remove(loadedScene); disposeTree(loadedScene); }
+  loadedScene = fallbackAnatomy();
+  macroStage.add(loadedScene);
+  showBanner("Offline — using the built-in simplified atlas.");
+ } finally {
+  syncTarget();
+  controls.target.copy(organCenter);
+  camera.position.copy(organCenter).add(new THREE.Vector3(0.14, 0.08, 1.5));
+  controls.update();
+ }
+}
+
+function setOpacity(list, op){
+ for (const m of list) {
+  if (op <= 0.015) { m.visible = false; continue; }
+  m.visible = true;
+  const needsAlpha = op < 0.985;
+  if (m.material.transparent !== needsAlpha) { m.material.transparent = needsAlpha; m.material.needsUpdate = true; }
+  m.material.opacity = THREE.MathUtils.clamp(op, 0, 1);
+  m.material.depthWrite = op > 0.72;
+ }
+}
+
+/* =====================================================================
+   PART 3 — UI: one card, details on demand
+   ===================================================================== */
+let progress = 0.02, playing = false, speed = 0.5, freeCam = false, dragging = false;
+let trained = false, epoch = 0, testAcc = 0, lastStage = -1, lastPct = -1;
+let currentCase = null, prediction = null, testCursor = 0;
+
+const scrubber = document.getElementById("scrubber");
+const dummy = new THREE.Object3D();
+
+const STAGES = [
+ ["Atlas",       "A whole-body 3D atlas. Scan a patient to begin.",              0.00],
+ ["Diagnosis",   "The network reads the biomarkers and locks onto the organ.",   0.16],
+ ["Dive",        "Pushing through the organ wall into the bloodstream.",         0.30],
+ ["Bloodstream", "Flying down the artery. Healthy cells pass by untouched.",     0.48],
+ ["Targeting",   "The ligands recognise the tumour receptors and bind.",         0.66],
+ ["Release",     "The tube opens and the payload enters the cancer cell.",       0.80],
+ ["Apoptosis",   "The cancer cell breaks apart. Healthy cells are unharmed.",    0.90]
+];
+const stageAt = p => { let i = 0; while (i + 1 < STAGES.length && p >= STAGES[i + 1][2]) i++; return i; };
+
+const dots = document.getElementById("dots");
+STAGES.forEach(() => dots.appendChild(Object.assign(document.createElement("div"), {className:"dot-step"})));
+
+/* --- the single card, repainted per stage: only what matters right now --- */
+function paintCard(){
+ const s = stageAt(progress);
+ const title = document.getElementById("cardTitle");
+ const head = document.getElementById("cardHead");
+ const sub = document.getElementById("cardSub");
+ const rows = document.getElementById("cardRows");
+ const scan = document.getElementById("scanBtn");
+
+ if (s <= 1) {                                   // atlas + diagnosis
+  title.textContent = "DIAGNOSIS";
+  scan.style.display = "";
+  if (!prediction) {
+   head.textContent = trained ? "No patient scanned" : "Training…";
+   head.className = "headline";
+   sub.textContent = trained
+    ? "The network is trained and waiting. Scan a patient to pick the target."
+    : "Learning to tell six cancer types apart from eight blood markers.";
+   rows.innerHTML = "";
+  } else {
+   head.textContent = CANCERS[prediction.key].name;
+   head.className = "headline" + (prediction.correct ? " good" : "");
+   sub.textContent = prediction.correct
+    ? "Predicted from the biomarker panel, and it matches the true label."
+    : "Predicted from the biomarker panel — this one is a misclassification.";
+   rows.innerHTML = `
+    <div class="row"><span>Confidence</span><b>${(prediction.conf * 100).toFixed(1)}%</b></div>
+    <div class="row"><span>True type</span><b class="${prediction.correct ? "good" : "warn"}">${SHORT[CLASSES[prediction.truth]]} ${prediction.correct ? "✓" : "✗"}</b></div>
+    <div class="row"><span>Target receptor</span><b>${active.bio}</b></div>`;
+  }
+ } else {                                        // the delivery half
+  title.textContent = "TARGETED DELIVERY";
+  scan.style.display = "none";
+  head.textContent = active.organ;
+  head.className = "headline";
+  sub.textContent = `Carbon nanotube carrying ${active.bio} ligands.`;
+  rows.innerHTML = `
+   <div class="row"><span>Ligand match</span><b id="rMatch">—</b></div>
+   <div class="row"><span>Drug released</span><b id="rDrug">0%</b></div>
+   <div class="row"><span>Tumour viability</span><b id="rViab">100%</b></div>
+   <div class="row"><span>Healthy cells harmed</span><b class="good" id="rSafe">0</b></div>`;
+ }
+}
+
+function buildBars(el, names, cls){
+ el.innerHTML = "";
+ return names.map(n => {
+  const row = document.createElement("div");
+  row.className = "bar2 " + cls;
+  row.innerHTML = `<span>${n}</span><span class="track"><span class="fill"></span></span><span class="v">—</span>`;
+  el.appendChild(row);
+  return {row, fill:row.querySelector(".fill"), v:row.querySelector(".v")};
+ });
+}
+const markerBars = buildBars(document.getElementById("markerBars"), MARKERS, "mk");
+const probBars = buildBars(document.getElementById("probBars"), CLASSES.map(c => SHORT[c]), "prob");
+
 const chart = document.getElementById("lossChart");
 const cx = chart.getContext("2d");
-
+const lossHist = [], accHist = [];
 function drawChart(){
  const W = chart.width, H = chart.height;
  cx.clearRect(0, 0, W, H);
- cx.strokeStyle = "rgba(90,140,180,.18)"; cx.lineWidth = 1;
- for (let i = 1; i < 4; i++) {
-  cx.beginPath(); cx.moveTo(0, H * i / 4); cx.lineTo(W, H * i / 4); cx.stroke();
- }
+ cx.strokeStyle = "rgba(90,140,180,.16)"; cx.lineWidth = 1;
+ for (let i = 1; i < 4; i++) { cx.beginPath(); cx.moveTo(0, H * i / 4); cx.lineTo(W, H * i / 4); cx.stroke(); }
  if (lossHist.length < 2) return;
  const maxL = Math.max(...lossHist, 0.01);
  const line = (arr, scale, color) => {
@@ -404,607 +1015,130 @@ function drawChart(){
 }
 
 function buildConfusion(){
- const M = Array.from({length: NC}, () => new Array(NC).fill(0));
- for (const s of test) {
-  const p = forward(s.z).p;
-  M[s.y][p.indexOf(Math.max(...p))]++;
- }
+ const M = Array.from({length:NC}, () => new Array(NC).fill(0));
+ for (const s of test) { const p = forward(s.z).p; M[s.y][p.indexOf(Math.max(...p))]++; }
  const el = document.getElementById("cm");
  el.innerHTML = "";
- el.appendChild(Object.assign(document.createElement("div"), {className: "hd", textContent: ""}));
- for (const c of CLASSES)
-  el.appendChild(Object.assign(document.createElement("div"), {className: "hd", textContent: CLASS_SHORT[c]}));
+ el.appendChild(Object.assign(document.createElement("div"), {className:"hd"}));
+ for (const c of CLASSES) el.appendChild(Object.assign(document.createElement("div"), {className:"hd", textContent:SHORT[c]}));
  for (let i = 0; i < NC; i++) {
-  el.appendChild(Object.assign(document.createElement("div"), {className: "hd", textContent: CLASS_SHORT[CLASSES[i]]}));
-  const rowTotal = M[i].reduce((a, b) => a + b, 0) || 1;
+  el.appendChild(Object.assign(document.createElement("div"), {className:"hd", textContent:SHORT[CLASSES[i]]}));
+  const total = M[i].reduce((a, b) => a + b, 0) || 1;
   for (let j = 0; j < NC; j++) {
-   const frac = M[i][j] / rowTotal;
-   const d = document.createElement("div");
+   const frac = M[i][j] / total, d = document.createElement("div");
    d.textContent = M[i][j];
-   d.style.background = i === j
-    ? `rgba(60,220,170,${0.12 + frac * 0.55})`
-    : (M[i][j] ? `rgba(255,110,140,${0.15 + frac * 0.6})` : "rgba(16,32,48,.55)");
+   d.style.background = i === j ? `rgba(60,220,170,${0.12 + frac * 0.55})`
+    : (M[i][j] ? `rgba(255,110,140,${0.18 + frac * 0.6})` : "rgba(16,32,48,.5)");
    el.appendChild(d);
   }
  }
 }
 
-/* ---------- patient scan ---------- */
-let testCursor = 0, currentCase = null;
-
-function buildBars(container, names, cls){
- container.innerHTML = "";
- return names.map(n => {
-  const row = document.createElement("div");
-  row.className = "bar " + cls;
-  row.innerHTML = `<span>${n}</span><span class="track"><span class="fill"></span></span><span class="val">—</span>`;
-  container.appendChild(row);
-  return { row, fill: row.querySelector(".fill"), val: row.querySelector(".val") };
- });
-}
-const markerBars = buildBars(document.getElementById("markerBars"), MARKERS, "mk");
-const probBars   = buildBars(document.getElementById("probBars"), CLASSES.map(c => CLASS_SHORT[c]), "prob");
-
 function scanPatient(){
  if (!trained) return;
- currentCase = test[testCursor % test.length];
- testCursor++;
- const { p } = forward(currentCase.z);
+ currentCase = test[testCursor++ % test.length];
+ const p = forward(currentCase.z).p;
  const top = p.indexOf(Math.max(...p));
+ prediction = {key:CLASSES[top], conf:p[top], truth:currentCase.y, correct:top === currentCase.y};
 
  currentCase.x.forEach((v, i) => {
   markerBars[i].fill.style.width = Math.min(100, v / 4.2 * 100) + "%";
-  markerBars[i].val.textContent = v.toFixed(2);
+  markerBars[i].v.textContent = v.toFixed(2);
  });
  p.forEach((v, i) => {
   probBars[i].fill.style.width = (v * 100) + "%";
-  probBars[i].val.textContent = (v * 100).toFixed(1) + "%";
+  probBars[i].v.textContent = (v * 100).toFixed(1) + "%";
   probBars[i].row.classList.toggle("top", i === top);
  });
 
- const correct = top === currentCase.y;
- document.getElementById("mPred").textContent = CANCERS[CLASSES[top]].name;
- document.getElementById("mConf").textContent = (p[top] * 100).toFixed(1) + "%";
- const tEl = document.getElementById("mTrue");
- tEl.textContent = CLASS_SHORT[CLASSES[currentCase.y]] + (correct ? " ✓" : " ✗ misclassified");
- tEl.className = correct ? "" : "warn";
+ selectCancer(CLASSES[top]);
+ showBanner(`Diagnosis: <b>${CANCERS[CLASSES[top]].name}</b> at ${(p[top] * 100).toFixed(1)}% confidence.
+  Loading the nanotube with <b>${CANCERS[CLASSES[top]].bio}</b> ligands.`);
+ progress = 0.17; playing = true;
+}
 
- selectCancer(CLASSES[top], false);
- showBanner(`Network predicts <b>${CANCERS[CLASSES[top]].name}</b> at ${(p[top] * 100).toFixed(1)}% confidence.
-  The nanotube is now loaded with <b>${CANCERS[CLASSES[top]].bio}</b> ligands.`);
- progress = 0.20; playing = true;   // run the delivery sequence for this diagnosis
+/* --- controls --- */
+const detailsEl = document.getElementById("details");
+const detailsBtn = document.getElementById("detailsBtn");
+detailsBtn.addEventListener("click", () => {
+ const open = detailsEl.classList.toggle("open");
+ detailsBtn.setAttribute("aria-expanded", String(open));
+ detailsBtn.textContent = open ? "Hide details" : "AI details";
+});
+document.getElementById("scanBtn").addEventListener("click", scanPatient);
+document.getElementById("playBtn").addEventListener("click", togglePlay);
+document.getElementById("replayBtn").addEventListener("click", restart);
+document.getElementById("sex").addEventListener("change", e => loadAnatomy(e.target.value));
+document.querySelectorAll("#cancerButtons button").forEach(b =>
+ b.addEventListener("click", () => selectCancer(b.dataset.c)));
+const speedBtn = document.getElementById("speedBtn");
+speedBtn.addEventListener("click", () => {
+ speed = speed === 0.5 ? 1 : speed === 1 ? 0.25 : 0.5;
+ speedBtn.textContent = `Speed ${speed}×`;
+});
+const freeCamBtn = document.getElementById("freeCamBtn");
+freeCamBtn.addEventListener("click", () => {
+ freeCam = !freeCam;
+ freeCamBtn.classList.toggle("on", freeCam);
+ showBanner(freeCam ? "Free camera — drag to orbit, scroll to zoom." : "Guided camera resumed.");
+});
+function togglePlay(){
+ playing = !playing;
+ if (playing && progress >= 0.995) restart();
+ document.getElementById("playBtn").textContent = playing ? "❚❚ Pause" : "▶ Play";
+}
+function restart(){
+ progress = 0; playing = true; freeCam = false;
+ freeCamBtn.classList.remove("on");
+ healthyCells.forEach(c => c.flashed = false);
+ document.getElementById("playBtn").textContent = "❚❚ Pause";
+}
+controls.addEventListener("start", () => dragging = true);
+controls.addEventListener("end", () => setTimeout(() => dragging = false, 1500));
+scrubber.addEventListener("input", e => { playing = false;
+ document.getElementById("playBtn").textContent = "▶ Play";
+ progress = parseFloat(e.target.value); });
+
+// presenter shortcuts
+addEventListener("keydown", e => {
+ if (e.target.matches("input,select,textarea")) return;
+ const k = e.key.toLowerCase();
+ if (k === " ") { e.preventDefault(); togglePlay(); }
+ else if (k === "r") restart();
+ else if (k === "s") scanPatient();
+ else if (k === "d") detailsBtn.click();
+});
+
+function updateUI(p){
+ const pct = Math.round(p * 100);
+ if (pct !== lastPct) { lastPct = pct; scrubber.value = p.toFixed(3); }
+ const s = stageAt(p);
+ if (s === lastStage) return;
+ const prevHalf = lastStage <= 1;
+ lastStage = s;
+ document.getElementById("stageName").textContent = STAGES[s][0];
+ document.getElementById("stageDesc").textContent = STAGES[s][1];
+ dots.childNodes.forEach((d, i) => d.classList.toggle("on", i <= s));
+ document.getElementById("legend").classList.toggle("show", s >= 2);
+ if (prevHalf !== (s <= 1)) paintCard();
 }
 
 /* =====================================================================
-   PART 2 — THE 3D SCENE
+   PART 4 — the loop
    ===================================================================== */
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x03060f);
-scene.fog = new THREE.FogExp2(0x03060f, 0.02);
-
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.01, 200);
-const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: "high-performance"});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
-document.getElementById("view3d").appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.065;
-controls.minDistance = 0.12;
-controls.maxDistance = 26;
-
-scene.add(new THREE.HemisphereLight(0xe6f3ff, 0x241928, 1.5));
-const keyLight = new THREE.DirectionalLight(0xfff5ec, 2.3);
-keyLight.position.set(5, 8, 7); scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(0x4ad4ff, 1.9);
-rimLight.position.set(-7, 4, -6); scene.add(rimLight);
-const backFill = new THREE.PointLight(0xff5a7e, 14, 28);
-backFill.position.set(0, -3, -5); scene.add(backFill);
-const drugLight = new THREE.PointLight(0x42ffbe, 0, 14); scene.add(drugLight);
-
-const CANCERS = {
- liver: {name:"Liver (HCC)", organLabel:"Liver", node:"liver", bio:"GPC3 / ASGPR",
-         color:0xff3b6e, fallback:[0.16,1.06,0.14]},
- brain: {name:"Brain (GBM)", organLabel:"Brain", node:"brain", bio:"IL13Rα2",
-         color:0xe83b74, fallback:[0.0,1.66,0.08]},
- lung:  {name:"Lung (NSCLC)", organLabel:"Right lung", node:"lung_r", bio:"EGFR / PD-L1",
-         color:0xf03362, fallback:[0.22,1.32,0.14]},
- blood: {name:"Blood (Leukemia)", organLabel:"Vascular tree", node:"vessels", bio:"CD19 / CD33",
-         color:0x16b8eb, fallback:[0.0,1.18,0.14]},
- skin:  {name:"Skin (Melanoma)", organLabel:"Dermal layer", node:"skin", bio:"MC1R / GD2",
-         color:0xff6a2b, fallback:[0.24,1.24,0.2]},
- bone:  {name:"Bone (Osteosarcoma)", organLabel:"Skeleton", node:"skeleton", bio:"GD2 / EphA2",
-         color:0xffa624, fallback:[0.18,0.72,0.12]}
-};
-let active = CANCERS.liver;
-
-const showToast = (msg) => {
- const el = document.getElementById("toast");
- el.textContent = msg; el.style.display = "block";
- clearTimeout(showToast._t);
- showToast._t = setTimeout(() => el.style.display = "none", 2800);
-};
-const showBanner = (html) => {
- const el = document.getElementById("banner");
- el.innerHTML = html; el.classList.add("show");
- clearTimeout(showBanner._t);
- showBanner._t = setTimeout(() => el.classList.remove("show"), 4200);
-};
-
-/* ---------------- Stage A: anatomical atlas ---------------- */
-const ORGAN_PALETTE = {
- liver:0x9b3328, brain:0xd49a9e, lung_l:0xc86b7a, lung_r:0xc86b7a, heart:0xa81f35,
- stomach:0xd99b78, kidney_l:0x7a2634, kidney_r:0x7a2634, small_intestine:0xd48a7a,
- colon:0xb86b68, skeleton:0xe3dac6, muscles:0xd8c3b4, vessels:0x4b749f, nerves:0xe8d876
-};
-const macroStage = new THREE.Group(); scene.add(macroStage);
-let loadedScene = null;
-let layerMeshes = {body:[], targetOrgan:[], otherOrgans:[], vessel:[]};
-let organCenter = new THREE.Vector3(...active.fallback);
-
-const modestyGuard = new THREE.Mesh(
- new THREE.CapsuleGeometry(0.11, 0.09, 8, 16),
- new THREE.MeshStandardMaterial({color:0x14263a, roughness:0.85, transparent:true, opacity:0.92}));
-modestyGuard.rotation.x = Math.PI / 2;
-modestyGuard.visible = false;
-macroStage.add(modestyGuard);
-
-// pulsing halo that marks the organ the classifier picked
-const targetHalo = new THREE.Mesh(
- new THREE.SphereGeometry(1, 24, 18),
- new THREE.MeshBasicMaterial({color:active.color, transparent:true, opacity:0.18,
-  blending:THREE.AdditiveBlending, depthWrite:false}));
-macroStage.add(targetHalo);
-
-/* ---------------- Stage B: microscopic scene ---------------- */
-const microStage = new THREE.Group();
-microStage.visible = false;
-scene.add(microStage);
-
-function endothelialBump(){
- const c = document.createElement("canvas"); c.width = c.height = 512;
- const g = c.getContext("2d");
- g.fillStyle = "#5a5a5a"; g.fillRect(0, 0, 512, 512);
- for (let y = 0; y < 512; y += 36) for (let x = 0; x < 512; x += 68) {
-  const ox = x + ((y / 36) % 2) * 34 + (Math.random() - .5) * 6, oy = y + (Math.random() - .5) * 5;
-  const rg = g.createRadialGradient(ox, oy, 2, ox, oy, 30);
-  rg.addColorStop(0, "rgba(215,215,215,.85)");
-  rg.addColorStop(.75, "rgba(130,130,130,.45)");
-  rg.addColorStop(1, "rgba(40,40,40,0)");
-  g.fillStyle = rg;
-  g.save(); g.translate(ox, oy); g.scale(1.4, .72);
-  g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill(); g.restore();
- }
- const t = new THREE.CanvasTexture(c);
- t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 2);
- return t;
-}
-
-const arteryCurve = new THREE.CatmullRomCurve3([
- new THREE.Vector3(-11, 0.8, -1.2), new THREE.Vector3(-5, -0.5, 0.2),
- new THREE.Vector3(0.4, 0.2, 0.6), new THREE.Vector3(5.2, -0.4, -0.2),
- new THREE.Vector3(10, 0.6, -1.0)
-]);
-const vesselMat = new THREE.MeshPhysicalMaterial({
- color:0x7d162c, bumpMap:endothelialBump(), bumpScale:0.22, roughness:0.3,
- metalness:0.04, clearcoat:0.42, transparent:true, opacity:0.3,
- side:THREE.DoubleSide, depthWrite:false});
-microStage.add(new THREE.Mesh(new THREE.TubeGeometry(arteryCurve, 90, 2.1, 32, false), vesselMat));
-
-const plasmaGeo = new THREE.BufferGeometry();
-const plasmaPos = new Float32Array(260 * 3);
-for (let i = 0; i < 260 * 3; i++) plasmaPos[i] = (Math.random() - .5) * (i % 3 === 0 ? 22 : 10);
-plasmaGeo.setAttribute("position", new THREE.BufferAttribute(plasmaPos, 3));
-const plasmaMat = new THREE.PointsMaterial({color:0xffb2c4, size:0.08, transparent:true, opacity:0.22});
-const plasmaPts = new THREE.Points(plasmaGeo, plasmaMat);
-microStage.add(plasmaPts);
-
-function biconcaveGeo(){
- const pts = [];
- for (let i = 0; i <= 18; i++) {
-  const u = i / 18;
-  pts.push(new THREE.Vector2(Math.sin(u * Math.PI) * 0.44,
-   Math.cos(u * Math.PI) * (0.068 + 0.11 * Math.sin(u * Math.PI))));
- }
- return new THREE.LatheGeometry(pts, 28);
-}
-const RBC_N = 34;
-const rbcMat = new THREE.MeshPhysicalMaterial({color:0xb5152f, roughness:0.26, clearcoat:0.45,
- emissive:0x2c030a, emissiveIntensity:0.22, transparent:true});
-const rbcInst = new THREE.InstancedMesh(biconcaveGeo(), rbcMat, RBC_N);
-const rbcMeta = Array.from({length:RBC_N}, (_, i) => ({
- slot:i / RBC_N, laneR:0.3 + (i % 4) * 0.26, angle:(i * 2.39996) % (Math.PI * 2),
- speed:0.045 + (i % 3) * 0.012}));
-microStage.add(rbcInst);
-
-const WBC_N = 4;
-const wbcMat = new THREE.MeshPhysicalMaterial({color:0xe8f0ff, roughness:0.5, clearcoat:0.2,
- emissive:0x1a2842, emissiveIntensity:0.22, transparent:true});
-const wbcInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 3), wbcMat, WBC_N);
-const wbcMeta = Array.from({length:WBC_N}, (_, i) => ({slot:i / WBC_N + 0.12, angle:i * 1.57, speed:0.03}));
-microStage.add(wbcInst);
-
-/* ----- the carbon nanotube carrier ----- */
-function hexLatticeTexture(){
- const c = document.createElement("canvas"); c.width = 1024; c.height = 256;
- const g = c.getContext("2d");
- g.clearRect(0, 0, 1024, 256);
- g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.lineJoin = "round";
- const R = 17, dx = R * 1.5, dy = R * Math.sqrt(3);
- for (let row = -1; row * dy < 256 + dy; row++) {
-  for (let col = -1; col * dx < 1024 + dx; col++) {
-   const ox = col * dx, oy = row * dy + (col % 2 ? dy / 2 : 0);
-   g.beginPath();
-   for (let k = 0; k <= 6; k++) {
-    const a = Math.PI / 3 * k;
-    const px = ox + Math.cos(a) * R, py = oy + Math.sin(a) * R;
-    k ? g.lineTo(px, py) : g.moveTo(px, py);
-   }
-   g.stroke();
-  }
- }
- const t = new THREE.CanvasTexture(c);
- t.wrapS = t.wrapT = THREE.RepeatWrapping;
- return t;
-}
-const lattice = hexLatticeTexture();
-
-const nano = new THREE.Group();
-const TUBE_LEN = 1.75, TUBE_R = 0.3;
-// the graphene wall: only the hexagon lines are opaque, so the cargo shows through
-const tubeWallMat = new THREE.MeshStandardMaterial({
- color:0x8ef6ff, emissive:0x1d7fa0, emissiveIntensity:1.5,
- alphaMap:lattice, transparent:true, side:THREE.DoubleSide,
- metalness:0.6, roughness:0.25, depthWrite:false});
-const tubeWall = new THREE.Mesh(
- new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_LEN, 40, 1, true), tubeWallMat);
-tubeWall.rotation.z = Math.PI / 2;
-// faint inner glass so the tube reads as a solid object, not a wire mesh
-const tubeGlass = new THREE.Mesh(
- new THREE.CylinderGeometry(TUBE_R * 0.93, TUBE_R * 0.93, TUBE_LEN, 32, 1, true),
- new THREE.MeshPhysicalMaterial({color:0x2bd9ff, transparent:true, opacity:0.13,
-  roughness:0.1, side:THREE.DoubleSide, depthWrite:false}));
-tubeGlass.rotation.z = Math.PI / 2;
-const rimMat = new THREE.MeshStandardMaterial({color:0x9ef4ff, emissive:0x3fd8ff, emissiveIntensity:1.1});
-const rimA = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, 0.022, 10, 40), rimMat);
-const rimB = rimA.clone();
-rimA.rotation.y = rimB.rotation.y = Math.PI / 2;
-rimA.position.x = TUBE_LEN / 2; rimB.position.x = -TUBE_LEN / 2;
-nano.add(tubeWall, tubeGlass, rimA, rimB);
-
-// targeting ligands on the leading rim — these are what must match the receptor
-const LIG_N = 8;
-const ligandMat = new THREE.MeshStandardMaterial({color:active.color,
- emissive:active.color, emissiveIntensity:0.9});
-const ligands = [];
-for (let i = 0; i < LIG_N; i++) {
- const a = (i / LIG_N) * Math.PI * 2;
- const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6), ligandMat);
- const head = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), ligandMat);
- head.position.y = 0.13;
- const arm = new THREE.Group();
- arm.add(stalk, head);
- arm.position.set(TUBE_LEN / 2 + 0.02, Math.cos(a) * TUBE_R * 0.8, Math.sin(a) * TUBE_R * 0.8);
- arm.rotation.z = -Math.PI / 2 + Math.cos(a) * 0.5;
- arm.rotation.x = Math.sin(a) * 0.5;
- nano.add(arm); ligands.push(arm);
-}
-// PEG strands trailing behind (what keeps it circulating)
-for (let i = 0; i < 10; i++) {
- const a = (i / 10) * Math.PI * 2;
- const pts = [];
- for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(
-  -TUBE_LEN / 2 - k * 0.075,
-  Math.cos(a) * TUBE_R * (1 + k * 0.08) + Math.sin(k) * 0.03,
-  Math.sin(a) * TUBE_R * (1 + k * 0.08) + Math.cos(k) * 0.03));
- nano.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-  new THREE.LineBasicMaterial({color:0x7fe8ff, transparent:true, opacity:0.35})));
-}
-// drug molecules held inside the tube
-const CARGO_N = 26;
-const cargoMat = new THREE.MeshStandardMaterial({color:0x3ff5bc, emissive:0x10a878, emissiveIntensity:1.4});
-const cargoInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 10, 8), cargoMat, CARGO_N);
-const cargoMeta = Array.from({length:CARGO_N}, (_, i) => ({
- u:(i + 0.5) / CARGO_N, r:Math.random() * TUBE_R * 0.55, a:Math.random() * Math.PI * 2}));
-nano.add(cargoInst);
-microStage.add(nano);
-
-/* ----- cancer cell (lumpy, receptor-studded) ----- */
-const cancerCell = new THREE.Group();
-cancerCell.position.set(4.6, -0.1, 0.35);
-microStage.add(cancerCell);
-
-function lumpyGeo(r, detail, amp){
- const g = new THREE.IcosahedronGeometry(r, detail);
- const p = g.attributes.position;
- const v = new THREE.Vector3();
- for (let i = 0; i < p.count; i++) {
-  v.fromBufferAttribute(p, i);
-  const n = Math.sin(v.x * 3.1) * Math.cos(v.y * 2.7) * Math.sin(v.z * 3.4);
-  v.multiplyScalar(1 + n * amp);
-  p.setXYZ(i, v.x, v.y, v.z);
- }
- g.computeVertexNormals();
- return g;
-}
-const membraneMat = new THREE.MeshPhysicalMaterial({
- color:active.color, emissive:active.color, emissiveIntensity:0.32,
- roughness:0.34, clearcoat:0.7, transmission:0.42, thickness:0.9,
- transparent:true, opacity:0.78});
-const membrane = new THREE.Mesh(lumpyGeo(1.25, 4, 0.14), membraneMat);
-const nucleusMat = new THREE.MeshStandardMaterial({color:0x8b5cf6, emissive:0x4c1d95,
- emissiveIntensity:0.9, roughness:0.25});
-const nucleus = new THREE.Mesh(lumpyGeo(0.52, 3, 0.1), nucleusMat);
-cancerCell.add(membrane, nucleus);
-
-// over-expressed surface receptors: the thing the ligands recognise
-const REC_N = 46;
-const receptorMat = new THREE.MeshStandardMaterial({color:active.color,
- emissive:active.color, emissiveIntensity:1.1});
-const receptorInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.17, 7), receptorMat, REC_N);
-const receptorMeta = Array.from({length:REC_N}, (_, i) => {
- const phi = Math.acos(1 - 2 * (i + 0.5) / REC_N), theta = Math.PI * (1 + Math.sqrt(5)) * i;
- return {dir:new THREE.Vector3().setFromSphericalCoords(1, phi, theta)};
-});
-cancerCell.add(receptorInst);
-
-// apoptotic blebs
-const BLEB_N = 30;
-const blebMat = new THREE.MeshStandardMaterial({color:0x76e6d5, transparent:true, opacity:0.75});
-const blebInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 12, 10), blebMat, BLEB_N);
-const blebMeta = Array.from({length:BLEB_N}, () => ({
- dir:new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(),
- dist:1.1 + Math.random() * 2.2}));
-cancerCell.add(blebInst);
-
-/* ----- healthy cells: same bloodstream, wrong receptors, must survive ----- */
-const healthyMat = new THREE.MeshPhysicalMaterial({
- color:0x7fd4ff, emissive:0x1d5f87, emissiveIntensity:0.25, roughness:0.3,
- clearcoat:0.6, transmission:0.35, thickness:0.7, transparent:true, opacity:0.72});
-const healthyRecMat = new THREE.MeshStandardMaterial({color:0x9fe4ff,
- emissive:0x2d7fa8, emissiveIntensity:0.5});
-const healthyCells = [];
-for (const [x, y, z, r] of [[-4.4, 1.15, 0.3, 0.8], [-0.9, -1.35, -0.2, 0.72], [1.9, 1.45, -0.4, 0.66]]) {
- const g = new THREE.Group();
- g.position.set(x, y, z);
- g.add(new THREE.Mesh(lumpyGeo(r, 3, 0.05), healthyMat));
- g.add(new THREE.Mesh(new THREE.SphereGeometry(r * 0.36, 16, 12),
-  new THREE.MeshStandardMaterial({color:0x4f7fa8, roughness:0.4})));
- const n = 14;
- const inst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.038, 8, 6), healthyRecMat, n);
- const d = new THREE.Object3D();
- for (let i = 0; i < n; i++) {
-  const phi = Math.acos(1 - 2 * (i + .5) / n), th = Math.PI * (1 + Math.sqrt(5)) * i;
-  d.position.setFromSphericalCoords(r * 1.02, phi, th);
-  d.updateMatrix(); inst.setMatrixAt(i, d.matrix);
- }
- g.add(inst);
- microStage.add(g);
- healthyCells.push({group:g, radius:r, flashed:false});
-}
-
-/* ----- ligand-receptor bonds, drawn when docking succeeds ----- */
-const bondMat = new THREE.MeshBasicMaterial({color:0x9effe8, transparent:true, opacity:0.85});
-const bondInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), bondMat, LIG_N);
-microStage.add(bondInst);
-
-/* ----- released drug stream ----- */
-const DRUG_N = 110;
-const drugInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8),
- new THREE.MeshBasicMaterial({color:0x4ef7be}), DRUG_N);
-const drugMeta = Array.from({length:DRUG_N}, (_, i) => ({
- phase:i / DRUG_N, speed:0.3 + Math.random() * 0.2,
- angle:Math.random() * Math.PI * 2, radius:0.2 + Math.random() * 0.8,
- lift:0.35 + (Math.random() - .5) * 0.4}));
-microStage.add(drugInst);
-
-/* ---------------- anatomy loading ---------------- */
-function classifyLayers(){
- layerMeshes = {body:[], targetOrgan:[], otherOrgans:[], vessel:[]};
- if (!loadedScene) return;
- const targetName = (active.node || "").toLowerCase();
- loadedScene.traverse(obj => {
-  if (!obj.isMesh) return;
-  let bucket = "body", paletteKey = null, isSkin = false, p = obj;
-  while (p) {
-   const n = (p.name || "").toLowerCase();
-   if (ORGAN_PALETTE[n] && !paletteKey) paletteKey = n;
-   // the skin is hidden so you can see inside — unless it IS the target (melanoma)
-   if (n === "skin") {
-    if (targetName === "skin") { bucket = "targetOrgan"; break; }
-    isSkin = true; break;
-   }
-   if (n === targetName) { bucket = "targetOrgan"; break; }
-   if (n === "vessels") { bucket = "vessel"; break; }
-   if (n === "organs") { bucket = "otherOrgans"; break; }
-   if (n === "skeleton" || n === "muscles" || n === "nerves") { bucket = "body"; break; }
-   p = p.parent;
-  }
-  if (isSkin) { obj.visible = false; return; }
-  if (!obj.userData.clonedMat) { obj.material = obj.material.clone(); obj.userData.clonedMat = true; }
-  if (paletteKey && obj.material.color) {
-   obj.material.color.setHex(ORGAN_PALETTE[paletteKey]);
-   obj.material.roughness = 0.55;
-  }
-  layerMeshes[bucket].push(obj);
- });
- loadedScene.updateMatrixWorld(true);
- const box = new THREE.Box3().setFromObject(loadedScene);
- const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
- modestyGuard.position.set(center.x, box.min.y + size.y * 0.495, center.z + size.z * 0.14);
- modestyGuard.scale.set(Math.max(size.x * 0.36, 0.8), 1.0, 0.7);
-}
-
-function syncTarget(){
- organCenter.set(...active.fallback);
- let organRadius = 0.16;
- // skin and the vascular tree span the whole body, so their bounding-box centre
- // is the pelvis. Keep the hand-placed anchor for those two instead.
- const wholeBody = active.node === "skin" || active.node === "vessels";
- if (loadedScene && !wholeBody) {
-  const node = loadedScene.getObjectByName(active.node);
-  if (node) {
-   node.updateMatrixWorld(true);
-   const box = new THREE.Box3().setFromObject(node);
-   box.getCenter(organCenter);
-   organRadius = Math.max(...box.getSize(new THREE.Vector3()).toArray()) * 0.5 || 0.14;
-  }
- }
- classifyLayers();
- targetHalo.position.copy(organCenter);
- // whole-body targets (skin, vascular tree) would otherwise swallow the model
- targetHalo.scale.setScalar(Math.min(organRadius * 1.5, 0.3));
- targetHalo.material.color.setHex(active.color);
-
- for (const m of [membraneMat, receptorMat, ligandMat]) {
-  m.color.setHex(active.color);
-  if (m.emissive) m.emissive.setHex(active.color);
- }
- document.getElementById("mOrgan").textContent = active.organLabel;
- document.getElementById("mBio").textContent = active.bio;
-}
-
-function selectCancer(key, announce = true){
- active = CANCERS[key];
- document.querySelectorAll("#cancerButtons button").forEach(b =>
-  b.classList.toggle("selected", b.dataset.c === key));
- syncTarget();
- if (announce) showToast("Target set to " + active.name);
-}
-
-function fallbackAnatomy(){
- const g = new THREE.Group();
- const skeleton = new THREE.Group(); skeleton.name = "skeleton";
- const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 14),
-  new THREE.MeshStandardMaterial({color:ORGAN_PALETTE.skeleton, roughness:0.6}));
- spine.position.set(0, 1.1, 0); skeleton.add(spine);
- const organs = new THREE.Group(); organs.name = "organs";
- for (const [name, pos, scale] of [["liver",[0.14,1.08,0.08],[1.3,0.75,0.85]],
-   ["brain",[0,1.66,0.02],[1,1,1]], ["lung_r",[0.22,1.32,0.04],[0.9,1.3,0.8]]]) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16),
-   new THREE.MeshStandardMaterial({color:ORGAN_PALETTE[name] || 0xcc8877, roughness:0.45}));
-  m.name = name; m.position.set(...pos); m.scale.set(...scale);
-  organs.add(m);
- }
- g.add(skeleton, organs);
- return g;
-}
-
-const gltfLoader = new GLTFLoader();
-try { gltfLoader.setMeshoptDecoder(MeshoptDecoder); } catch {}
-const MODELS = {
- male:"https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb",
- female:"https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb"
-};
-async function loadAnatomy(sex){
- const withTimeout = (p, ms = 9000) =>
-  Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
- try {
-  if (loadedScene) macroStage.remove(loadedScene);
-  const gltf = await withTimeout(gltfLoader.loadAsync(MODELS[sex]));
-  loadedScene = gltf.scene;
-  macroStage.add(loadedScene);
- } catch {
-  if (loadedScene) macroStage.remove(loadedScene);
-  loadedScene = fallbackAnatomy();
-  macroStage.add(loadedScene);
-  showToast("Offline — using the built-in simplified atlas.");
- } finally {
-  syncTarget();
-  controls.target.copy(organCenter);
-  camera.position.copy(organCenter).add(new THREE.Vector3(0.12, 0.08, 1.45));
-  controls.update();
- }
-}
-
-function setLayerOpacity(list, op){
- for (const m of list) {
-  if (op <= 0.015) { m.visible = false; continue; }
-  m.visible = true;
-  const needsAlpha = op < 0.985;
-  if (m.material.transparent !== needsAlpha) {
-   m.material.transparent = needsAlpha; m.material.needsUpdate = true;
-  }
-  m.material.opacity = THREE.MathUtils.clamp(op, 0, 1);
-  m.material.depthWrite = op > 0.72;
- }
-}
-
-/* ---------------- controls ---------------- */
-let progress = 0.03, playing = false, speed = 0.5, freeCam = false, dragging = false;
-let lastBucket = -1, lastPct = -1;
-const scrubber = document.getElementById("scrubber");
-const dummy = new THREE.Object3D();
-
-document.querySelectorAll("#cancerButtons button").forEach(btn =>
- btn.addEventListener("click", () => selectCancer(btn.dataset.c)));
-document.getElementById("sex").addEventListener("change", e => loadAnatomy(e.target.value));
-document.getElementById("scanBtn").addEventListener("click", scanPatient);
-document.getElementById("playBtn").addEventListener("click", () => {
- freeCam = false; document.getElementById("freeCamBtn").classList.remove("active");
- playing = true; if (progress >= 0.995) progress = 0;
-});
-document.getElementById("replayBtn").addEventListener("click", () => {
- freeCam = false; document.getElementById("freeCamBtn").classList.remove("active");
- playing = true; progress = 0;
- healthyCells.forEach(c => c.flashed = false);
-});
-document.getElementById("freeCamBtn").addEventListener("click", e => {
- freeCam = !freeCam;
- e.currentTarget.classList.toggle("active", freeCam);
- showToast(freeCam ? "Free camera — drag to orbit, scroll to zoom." : "Guided camera resumed.");
-});
-document.querySelectorAll("button[data-s]").forEach(btn =>
- btn.addEventListener("click", () => {
-  document.querySelectorAll("button[data-s]").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active"); speed = parseFloat(btn.dataset.s);
- }));
-controls.addEventListener("start", () => dragging = true);
-controls.addEventListener("end", () => setTimeout(() => dragging = false, 1600));
-scrubber.addEventListener("input", e => { playing = false; progress = parseFloat(e.target.value); });
-
-const STAGES = [
- ["1 · ANATOMICAL ATLAS", "Whole-body 3D atlas. Run a patient scan to let the network choose the target."],
- ["2 · AI DIAGNOSIS", "The trained network reads the biomarker panel and locks onto the predicted organ."],
- ["3 · BLOODSTREAM", "The nanotube is injected and circulates past red and white blood cells."],
- ["4 · RECEPTOR TARGETING", "It passes healthy cells untouched, then its ligands bind the tumour receptors."],
- ["5 · DRUG RELEASE", "Bound to the membrane, the tube opens and releases its payload into the cancer cell."],
- ["6 · APOPTOSIS", "The cancer cell breaks apart. Surrounding healthy cells are unharmed."]
-];
-function updateUI(p){
- const pct = Math.round(p * 100);
- if (pct !== lastPct) {
-  lastPct = pct;
-  scrubber.value = p.toFixed(3);
-  document.getElementById("pctLabel").textContent = pct + "%";
- }
- const b = p < 0.16 ? 0 : p < 0.32 ? 1 : p < 0.5 ? 2 : p < 0.68 ? 3 : p < 0.86 ? 4 : 5;
- if (b === lastBucket) return;
- lastBucket = b;
- document.getElementById("phaseName").textContent = STAGES[b][0];
- document.getElementById("phaseDesc").textContent = STAGES[b][1];
-}
-
-/* ---------------- animation loop ---------------- */
 const clock = new THREE.Clock();
 let t = 0;
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 
 function animate(){
  requestAnimationFrame(animate);
  const dt = Math.min(clock.getDelta(), 0.05);
  t += dt * speed;
 
- // train a few epochs per frame so the loss curve animates instead of freezing
  if (!trained) {
   for (let k = 0; k < 10 && epoch < EPOCHS; k++) {
-   lossHist.push(trainEpoch());
-   accHist.push(accuracyOn(val));
-   epoch++;
+   lossHist.push(trainEpoch()); accHist.push(accuracyOn(val)); epoch++;
   }
   drawChart();
   document.getElementById("mEpoch").textContent = epoch + " / " + EPOCHS;
@@ -1014,65 +1148,96 @@ function animate(){
    console.assert(testAcc > accBefore + 0.2,
     `training should improve accuracy: ${accBefore.toFixed(3)} -> ${testAcc.toFixed(3)}`);
    document.getElementById("mAcc").textContent = (testAcc * 100).toFixed(1) + "%";
-   document.getElementById("mTrain").textContent =
-    `${train.length} train / ${val.length} val / ${test.length} test`;
+   document.getElementById("mTrain").textContent = `${train.length} / ${val.length} / ${test.length}`;
    buildConfusion();
    document.getElementById("scanBtn").disabled = false;
    document.getElementById("loading").style.display = "none";
-   showBanner(`Network trained: <b>${(testAcc * 100).toFixed(1)}%</b> accuracy on
-    ${test.length} unseen cases. Press <b>Scan New Patient</b>.`);
+   paintCard();
+   showBanner(`Network trained to <b>${(testAcc * 100).toFixed(1)}%</b> accuracy on
+    ${test.length} unseen cases. Press <b>Scan patient</b>.`);
   }
  }
 
  if (playing) {
-  progress = Math.min(1, progress + dt * 0.036 * speed);
-  if (progress >= 1) playing = false;
+  progress = Math.min(1, progress + dt * 0.032 * speed);
+  if (progress >= 1) { playing = false; document.getElementById("playBtn").textContent = "▶ Play"; }
  }
 
- const dive = THREE.MathUtils.smoothstep(progress, 0.3, 0.44);
- const macroFade = 1 - dive;
+ /* ---- the dive: one continuous move, not a cross-fade ----
+    0.28  camera accelerates into the organ
+    0.34  tissue tunnel wraps the lens, atlas fades behind it
+    0.44  tunnel thins out and we are inside the artery
+ */
+ const dive = THREE.MathUtils.smoothstep(progress, 0.28, 0.46);
+ const tunnelAmt = Math.sin(THREE.MathUtils.clamp((progress - 0.27) / 0.16, 0, 1) * Math.PI);
+ const macroFade = 1 - THREE.MathUtils.smoothstep(progress, 0.3, 0.42);
+
+ tunnelMat.opacity = tunnelAmt;
+ tunnel.visible = tunnelAmt > 0.01;
+ tunnelLight.intensity = tunnelAmt * 5;
+ tunnelTex.offset.y -= dt * (1.4 + tunnelAmt * 2.2);
+ streakInst.visible = tunnelAmt > 0.08;
+ if (streakInst.visible) {
+  streakInst.material.opacity = tunnelAmt * 0.65;
+  for (let i = 0; i < STREAK_N; i++) {
+   const s = streakMeta[i];
+   s.z += s.speed * dt * (0.4 + tunnelAmt);
+   if (s.z > 0.6) { s.z = -13; }
+   dummy.position.set(Math.cos(s.a) * s.r, Math.sin(s.a) * s.r, s.z);
+   dummy.rotation.set(0, 0, 0);
+   dummy.scale.set(1, 1, s.len * (0.5 + tunnelAmt));
+   dummy.updateMatrix();
+   streakInst.setMatrixAt(i, dummy.matrix);
+  }
+  streakInst.instanceMatrix.needsUpdate = true;
+ }
+
  macroStage.visible = macroFade > 0.01;
- microStage.visible = dive > 0.01;
+ microStage.visible = progress > 0.3;
 
  if (macroStage.visible) {
-  const bodyOp = (1 - THREE.MathUtils.smoothstep(progress, 0.16, 0.3)) * macroFade;
-  setLayerOpacity(layerMeshes.body, bodyOp);
-  setLayerOpacity(layerMeshes.otherOrgans,
-   (1 - THREE.MathUtils.smoothstep(progress, 0.15, 0.28)) * macroFade);
-  setLayerOpacity(layerMeshes.targetOrgan, macroFade);
-  setLayerOpacity(layerMeshes.vessel, 0.9 * macroFade);
+  const bodyOp = (1 - THREE.MathUtils.smoothstep(progress, 0.17, 0.3)) * macroFade;
+  setOpacity(layerMeshes.body, bodyOp);
+  setOpacity(layerMeshes.otherOrgans, (1 - THREE.MathUtils.smoothstep(progress, 0.16, 0.29)) * macroFade);
+  setOpacity(layerMeshes.targetOrgan, macroFade);
+  setOpacity(layerMeshes.vessel, 0.9 * macroFade);
   modestyGuard.visible = bodyOp > 0.05;
   modestyGuard.material.opacity = 0.92 * bodyOp;
 
-  const lock = THREE.MathUtils.smoothstep(progress, 0.14, 0.3);
-  targetHalo.material.opacity = (0.12 + 0.16 * Math.sin(t * 3.4)) * lock * macroFade;
+  const lock = THREE.MathUtils.smoothstep(progress, 0.15, 0.3);
+  targetHalo.material.opacity = (0.1 + 0.16 * Math.sin(t * 3.4)) * lock * macroFade;
   targetHalo.visible = targetHalo.material.opacity > 0.01;
 
-  if (!dragging && !freeCam && dive < 0.5) {
-   const zoom = THREE.MathUtils.smoothstep(progress, 0, 0.44);
-   const goal = organCenter.clone().add(new THREE.Vector3(
-    0.12 * (1 - zoom), 0.08 * (1 - zoom), THREE.MathUtils.lerp(1.45, 0.22, zoom)));
-   camera.position.lerp(goal, 1 - Math.exp(-4.2 * dt));
-   controls.target.lerp(organCenter, 1 - Math.exp(-4.2 * dt));
+  if (!dragging && !freeCam && progress < 0.4) {
+   // ease-IN, so the push toward the organ accelerates like a dolly
+   const z = THREE.MathUtils.clamp(progress / 0.4, 0, 1);
+   const accel = z * z * z;
+   camPos.copy(organCenter).add(tmpA.set(0.14 * (1 - accel), 0.08 * (1 - accel),
+    THREE.MathUtils.lerp(1.5, 0.03, accel)));
+   camera.position.lerp(camPos, 1 - Math.exp(-5 * dt));
+   controls.target.lerp(organCenter, 1 - Math.exp(-5 * dt));
   }
  }
 
  if (microStage.visible) {
-  microStage.scale.setScalar(THREE.MathUtils.lerp(0.45, 1, dive));
-  vesselMat.opacity = 0.3 * dive;
-  rbcMat.opacity = wbcMat.opacity = dive;
-  plasmaMat.opacity = 0.22 * dive;
-  plasmaPts.rotation.y += dt * 0.03;
+  scene.fog.density = THREE.MathUtils.lerp(0.02, 0.055, dive);
+  // the crowd thins as we close on the tumour, so it never blocks the hero shot
+  const settle = THREE.MathUtils.smoothstep(progress, 0.62, 0.78);
+  lumenMat.opacity = 0.96 * dive;
+  rbcMat.opacity = dive * THREE.MathUtils.lerp(1, 0.22, settle);
+  wbcMat.opacity = dive * THREE.MathUtils.lerp(1, 0.25, settle);
+  plasmaMat.opacity = 0.3 * dive;
+  sheathMat.opacity = 0.5 * dive;
 
   for (let i = 0; i < RBC_N; i++) {
    const m = rbcMeta[i];
    const u = (m.slot + t * m.speed) % 1;
    const pt = arteryCurve.getPointAt(u), tan = arteryCurve.getTangentAt(u).normalize();
    dummy.position.set(pt.x,
-    pt.y + Math.cos(m.angle + t * 0.5) * m.laneR * 1.2,
-    pt.z + Math.sin(m.angle + t * 0.5) * m.laneR * 1.2);
+    pt.y + Math.cos(m.angle + t * 0.5) * m.laneR,
+    pt.z + Math.sin(m.angle + t * 0.5) * m.laneR);
    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
-   dummy.rotateZ(Math.sin(t + i) * 0.15);
+   dummy.rotateZ(Math.sin(t * 1.3 + m.spin * 6) * 0.3);
    dummy.scale.setScalar(1);
    dummy.updateMatrix();
    rbcInst.setMatrixAt(i, dummy.matrix);
@@ -1083,8 +1248,7 @@ function animate(){
    const m = wbcMeta[i];
    const u = (m.slot + t * m.speed) % 1;
    const pt = arteryCurve.getPointAt(u);
-   dummy.position.set(pt.x, pt.y + Math.cos(m.angle + t * .25) * .95,
-    pt.z + Math.sin(m.angle + t * .25) * .95);
+   dummy.position.set(pt.x, pt.y + Math.cos(m.angle + t * .25) * 1.6, pt.z + Math.sin(m.angle + t * .25) * 1.6);
    dummy.rotation.set(t * .3, t * .4, 0);
    dummy.scale.setScalar(1);
    dummy.updateMatrix();
@@ -1092,31 +1256,29 @@ function animate(){
   }
   wbcInst.instanceMatrix.needsUpdate = true;
 
-  /* --- the nanotube's journey --- */
-  const travel = THREE.MathUtils.smoothstep(progress, 0.38, 0.62);
-  const dockPoint = cancerCell.position.clone().add(new THREE.Vector3(-1.95, 0.1, 0.15));
-  const prev = nano.position.clone();
-  if (travel < 1) {
-   const along = arteryCurve.getPointAt(0.06 + travel * 0.5);
-   nano.position.copy(along).lerp(dockPoint, travel * travel);
-  } else {
-   nano.position.copy(dockPoint);
-  }
-  // point the tube where it is going (ligand tip leads)
-  const vel = nano.position.clone().sub(prev);
-  if (vel.lengthSq() > 1e-8) {
-   const q = new THREE.Quaternion().setFromUnitVectors(
-    new THREE.Vector3(1, 0, 0), vel.clone().normalize());
-   nano.quaternion.slerp(q, 1 - Math.exp(-6 * dt));
-  }
-  nano.rotateX(dt * 0.6);   // tumbling in the flow
+  /* --- nanotube: leads the camera down the artery, then peels off to dock --- */
+  const fly = THREE.MathUtils.smoothstep(progress, 0.34, 0.68);
+  const dockT = THREE.MathUtils.smoothstep(progress, 0.58, 0.70);
+  const uCam = THREE.MathUtils.lerp(0.04, 0.58, fly);
+  const dockPoint = tmpB.copy(CELL_AT).add(new THREE.Vector3(-1.95, 0.1, 0.15));
+  const prevPos = nano.position.clone();
+  // keep it well ahead of the lens, slightly below centre — the camera follows it
+  arteryCurve.getPointAt(Math.min(0.995, uCam + 0.085), tmpA);
+  tmpA.y += 0.05;
+  nano.position.copy(tmpA).lerp(dockPoint, dockT);
 
-  // cargo rattling inside the tube before release
-  const released = THREE.MathUtils.smoothstep(progress, 0.7, 0.9);
+  tmpA.copy(nano.position).sub(prevPos);
+  if (tmpA.lengthSq() > 1e-9) {
+   nano.quaternion.slerp(
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), tmpA.normalize()),
+    1 - Math.exp(-7 * dt));
+  }
+  nano.rotateX(dt * 0.5);
+
+  const released = THREE.MathUtils.smoothstep(progress, 0.8, 0.92);
   for (let i = 0; i < CARGO_N; i++) {
    const c = cargoMeta[i];
-   dummy.position.set((c.u - 0.5) * TUBE_LEN * 0.82,
-    Math.cos(c.a + t * 2) * c.r, Math.sin(c.a + t * 2) * c.r);
+   dummy.position.set((c.u - 0.5) * TUBE_LEN * 0.82, Math.cos(c.a + t * 2) * c.r, Math.sin(c.a + t * 2) * c.r);
    dummy.rotation.set(0, 0, 0);
    dummy.scale.setScalar(1 - released);
    dummy.updateMatrix();
@@ -1124,39 +1286,31 @@ function animate(){
   }
   cargoInst.instanceMatrix.needsUpdate = true;
 
-  // passing healthy cells: no binding, and say why
   let nearHealthy = false;
   for (const hc of healthyCells) {
-   const d = nano.position.distanceTo(hc.group.position);
-   if (d < hc.radius + 0.95) {
+   if (nano.position.distanceTo(hc.group.position) < hc.radius + 1.1) {
     nearHealthy = true;
-    if (!hc.flashed && travel > 0.02 && travel < 0.98) {
+    if (!hc.flashed && fly > 0.03 && fly < 0.97) {
      hc.flashed = true;
-     showBanner("Healthy cell: no <b>" + active.bio +
-      "</b> receptors. No ligand match, so the nanotube passes it by.");
+     showBanner(`Healthy cell — no <b>${active.bio}</b> receptors, so nothing binds. The nanotube passes it by.`);
     }
    }
    hc.group.rotation.y += dt * 0.12;
-   hc.group.position.y += Math.sin(t * 1.4 + hc.radius * 9) * dt * 0.08;
   }
+  const docked = dockT >= 0.995;
 
-  const docked = travel >= 0.995;
-  document.getElementById("mMatch").textContent =
-   docked ? active.bio + " bound" : nearHealthy ? "no match — passing" : "searching";
-
-  /* --- cancer cell --- */
-  const cure = THREE.MathUtils.smoothstep(progress, 0.84, 1);
+  const cure = THREE.MathUtils.smoothstep(progress, 0.9, 1);
   const cellScale = THREE.MathUtils.lerp(1, 0.4, cure);
   membrane.scale.setScalar(cellScale);
   nucleus.scale.setScalar(cellScale * THREE.MathUtils.lerp(1, 0.35, cure));
-  cancerCell.rotation.y += dt * 0.12;
-  membraneMat.opacity = 0.78 * (1 - cure * 0.55);
-  membraneMat.emissiveIntensity = 0.32 + 0.2 * Math.sin(t * 2.6) - cure * 0.3;
+  cancerCell.rotation.y += dt * 0.1;
+  membraneMat.opacity = 0.8 * (1 - cure * 0.55);
+  membraneMat.emissiveIntensity = 0.3 + 0.18 * Math.sin(t * 2.6) - cure * 0.28;
   membraneMat.color.lerpColors(new THREE.Color(active.color), new THREE.Color(0x38d9c0), cure);
 
   for (let i = 0; i < REC_N; i++) {
    const d = receptorMeta[i].dir;
-   dummy.position.copy(d).multiplyScalar(1.24 * cellScale);
+   dummy.position.copy(d).multiplyScalar(1.29 * cellScale);
    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
    dummy.scale.setScalar(cellScale * (1 - cure * 0.8));
    dummy.updateMatrix();
@@ -1164,18 +1318,14 @@ function animate(){
   }
   receptorInst.instanceMatrix.needsUpdate = true;
 
-  // bonds between ligand heads and the membrane, once docked
   bondInst.visible = docked && cure < 0.6;
   if (bondInst.visible) {
    for (let i = 0; i < LIG_N; i++) {
     const from = new THREE.Vector3();
     ligands[i].getWorldPosition(from);
-    const to = cancerCell.position.clone().add(
-     from.clone().sub(cancerCell.position).setLength(1.22 * cellScale));
-    const mid = from.clone().lerp(to, 0.5);
-    dummy.position.copy(mid);
-    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
-     to.clone().sub(from).normalize());
+    const to = CELL_AT.clone().add(from.clone().sub(CELL_AT).setLength(1.26 * cellScale));
+    dummy.position.copy(from).lerp(to, 0.5);
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
     dummy.scale.set(1, Math.max(0.01, from.distanceTo(to)), 1);
     dummy.updateMatrix();
     bondInst.setMatrixAt(i, dummy.matrix);
@@ -1183,16 +1333,14 @@ function animate(){
    bondInst.instanceMatrix.needsUpdate = true;
   }
 
-  // payload streaming from tube into the cell
   drugInst.visible = released > 0.01;
-  drugLight.position.copy(cancerCell.position);
-  drugLight.intensity = released * 15;
+  drugLight.position.copy(CELL_AT);
+  drugLight.intensity = released * 16;
   for (let i = 0; i < DRUG_N; i++) {
    const d = drugMeta[i];
    d.phase = (d.phase + d.speed * dt * speed) % 1;
-   const end = cancerCell.position.clone().add(new THREE.Vector3(
-    Math.cos(d.angle) * d.radius * cellScale,
-    Math.sin(d.angle) * d.radius * cellScale, 0));
+   const end = CELL_AT.clone().add(new THREE.Vector3(
+    Math.cos(d.angle) * d.radius * cellScale, Math.sin(d.angle) * d.radius * cellScale, 0));
    const mid = nano.position.clone().lerp(end, 0.5).add(new THREE.Vector3(0, d.lift, 0.3));
    const u = d.phase;
    dummy.position.copy(nano.position).multiplyScalar((1 - u) ** 2)
@@ -1214,35 +1362,67 @@ function animate(){
    blebInst.setMatrixAt(i, dummy.matrix);
   }
   blebInst.instanceMatrix.needsUpdate = true;
-  blebMat.opacity = 0.75 * (1 - cure * 0.5);
+  blebMat.opacity = 0.8 * (1 - cure * 0.5);
 
-  if (!dragging && !freeCam && dive >= 0.5) {
-   const closeIn = THREE.MathUtils.smoothstep(progress, 0.5, 0.72);
-   const camGoal = new THREE.Vector3().lerpVectors(
-    new THREE.Vector3(-2.5, 0.8, 9.5), new THREE.Vector3(3.2, 0.6, 6.4), closeIn);
-   const lookGoal = new THREE.Vector3().lerpVectors(
-    new THREE.Vector3(0.2, 0.1, 0.2), cancerCell.position.clone().add(new THREE.Vector3(-0.7, 0, 0)), closeIn);
-   camera.position.lerp(camGoal, 1 - Math.exp(-3.2 * dt));
-   controls.target.lerp(lookGoal, 1 - Math.exp(-3.2 * dt));
+  /* --- camera: flies down the lumen, then settles on the cell --- */
+  if (!dragging && !freeCam && progress >= 0.3) {
+   arteryCurve.getPointAt(uCam, camPos);
+   camPos.y += 0.5;
+   // look past the nanotube, so it flies ahead of us down the lumen
+   arteryCurve.getPointAt(Math.min(0.998, uCam + 0.13), camLook);
+   // settle INSIDE the lumen (radius 2.3) — outside it we would be shooting
+   // through the vessel wall and the whole red-cell crowd
+   tmpA.copy(CELL_AT).add(new THREE.Vector3(-3.2, 0.75, 1.7));
+   camPos.lerp(tmpA, settle);
+   camLook.lerp(CELL_AT, settle);
+   travelLight.position.copy(camera.position);
+   travelLight.intensity = (1 - settle) * dive * 6;
+
+   const k = 1 - Math.exp(-(progress < 0.5 ? 2.6 : 3.4) * dt);
+   camera.position.lerp(camPos, k);
+   controls.target.lerp(camLook, k);
   }
 
-  document.getElementById("mUptake").textContent = Math.round(released * 100) + "%";
-  document.getElementById("mBurden").textContent =
-   Math.round(THREE.MathUtils.lerp(100, 6, cure)) + "%";
+  const match = document.getElementById("rMatch");
+  if (match) {
+   match.textContent = docked ? active.bio + " bound" : nearHealthy ? "no match — passing" : "searching";
+   match.className = docked ? "good" : "";
+   document.getElementById("rDrug").textContent = Math.round(released * 100) + "%";
+   // viability tracks the drug, not the geometry: it should already be falling
+   // while the payload goes in, before the cell visibly breaks apart
+   const kill = THREE.MathUtils.smoothstep(progress, 0.84, 1);
+   document.getElementById("rViab").textContent = Math.round(THREE.MathUtils.lerp(100, 6, kill)) + "%";
+  }
  }
 
  updateUI(progress);
  controls.update();
- renderer.render(scene, camera);
+
+ grainPass.uniforms.uTime.value = t;
+ if (usePost) composer.render(); else renderer.render(scene, camera);
+
+ // if the GPU can't keep up with bloom, drop it rather than stutter
+ if (!fpsChecked) {
+  fpsFrames++; fpsTime += dt;
+  if (fpsTime > 3) {
+   if (fpsFrames / fpsTime < 24) {
+    usePost = false;
+    console.info("Post-processing disabled: %d fps", Math.round(fpsFrames / fpsTime));
+   }
+   fpsChecked = true;
+  }
+ }
 }
 
 addEventListener("resize", () => {
  camera.aspect = innerWidth / innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth, innerHeight);
+ composer.setSize(innerWidth, innerHeight);
 });
 
 await loadAnatomy("male");
+paintCard();
 animate();
 </script>
 </body>
