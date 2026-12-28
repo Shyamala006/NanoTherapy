@@ -192,6 +192,33 @@ benchmark authors. Two things must be documented rather than glossed over:
 **Criterion 2 is the pivot.** It is satisfiable today via MedMNIST. It is not satisfiable
 via the specification's named datasets until a Kaggle token exists.
 
+### Criterion 2: met, with measured numbers
+
+`blood_cell_bloodmnist` trained to completion on this machine. These are measured on the
+3,421-image test split, opened once, after training finished:
+
+| Metric | Value |
+|---|---|
+| Test accuracy | 0.9714 |
+| Balanced accuracy | 0.9701 |
+| Macro F1 | 0.9689 |
+| ROC AUC (one-vs-rest, macro) | 0.9985 |
+| Expected calibration error | 0.0058 |
+| Weakest class | immature granulocytes, recall 0.933 |
+
+Architecture `small_cnn`, 141,096 parameters, 40 epochs in 1,218 s on 4 CPU threads;
+best validation macro F1 at epoch 33. The leakage audit found 3 exact duplicate images
+between train and val (0.175%) and 5 between train and test (0.146%); both are attached
+to every prediction as caveats, because they inflate the test score.
+
+What this number is **not**: it is cell-type recognition on 28x28 crops, not a leukaemia
+diagnosis. See `label_semantics` for this task in `data/dataset_registry.yaml`.
+
+Live end-to-end check through the running API: 8 held-out images at near-native
+resolution, 7 classified correctly. The one miss (a basophil read as an immature
+granulocyte) returned 0.548 confidence, so the calibration flagged its own uncertainty
+rather than asserting a wrong answer confidently.
+
 ---
 
 ## 6. Recommended sequencing
