@@ -51,6 +51,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .row b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .row b.good{color:var(--good)}
 .row b.warn{color:var(--warn)}
+/* Marks animation-driven values so they are never mistaken for measurements. */
+.illus{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#f0b35e;
+ border:1px solid rgba(240,179,94,.3);background:rgba(240,179,94,.08);
+ border-radius:4px;padding:4px 7px;margin-bottom:9px;line-height:1.35}
+.illus-note{margin-top:9px;font-size:10.5px;line-height:1.5;color:#7f98ad}
 
 #scanBtn{width:100%;margin-top:16px;padding:14px;border-radius:11px;
  border:1px solid rgba(77,255,196,.45);
@@ -1009,10 +1014,10 @@ const STAGES = [
  ["Atlas",       "A whole-body 3D atlas. Scan a patient to begin.",              0.00],
  ["Diagnosis",   "The network reads the biomarkers and locks onto the organ.",   0.16],
  ["Dive",        "Pushing through the organ wall into the bloodstream.",         0.30],
- ["Bloodstream", "Flying down the artery. Healthy cells pass by untouched.",     0.48],
+ ["Bloodstream", "Flying down the artery. In this model, cells without the target receptor are shown passing by.",     0.48],
  ["Targeting",   "The ligands recognise the tumour receptors and bind.",         0.66],
  ["Release",     "The tube opens and the payload enters the cancer cell.",       0.80],
- ["Apoptosis",   "The cancer cell breaks apart. Healthy cells are unharmed.",    0.90]
+ ["Apoptosis",   "The targeted cell is shown breaking apart. Real selectivity is never this clean.",    0.90]
 ];
 const stageAt = p => { let i = 0; while (i + 1 < STAGES.length && p >= STAGES[i + 1][2]) i++; return i; };
 
@@ -1055,11 +1060,20 @@ function paintCard(){
   head.textContent = active.organ;
   head.className = "headline";
   sub.innerHTML = `Carbon nanotube carrying <b>${active.drug}</b>, targeted by ${active.bio} ligands.`;
+  // These four values are driven by the animation timeline, not by any model or
+  // measurement. They are labelled as scene state so nobody reads them as results.
+  // "Healthy cells harmed: 0" was the worst offender: a constant zero implied
+  // proven selectivity that no part of this project demonstrates.
   rows.innerHTML = `
-   <div class="row"><span>Ligand match</span><b id="rMatch">—</b></div>
-   <div class="row"><span>Drug released</span><b id="rDrug">0%</b></div>
-   <div class="row"><span>Tumour viability</span><b id="rViab">100%</b></div>
-   <div class="row"><span>Healthy cells harmed</span><b class="good" id="rSafe">0</b></div>`;
+   <div class="illus">Scene state — illustrative animation, not measured data</div>
+   <div class="row"><span>Ligand state in scene</span><b id="rMatch">—</b></div>
+   <div class="row"><span>Payload released in scene</span><b id="rDrug">0%</b></div>
+   <div class="row"><span>Depicted tumour cell</span><b id="rViab">intact</b></div>
+   <div class="row"><span>Depicted bystander cells</span><b id="rSafe">not bound</b></div>
+   <div class="illus-note">Selectivity here is drawn, not demonstrated. In real
+    tumours, passive nanoparticle accumulation (the EPR effect) is limited and
+    highly variable, which is why approved nanomedicines gain months rather than
+    cures.</div>`;
  }
 }
 
@@ -1496,10 +1510,14 @@ function animate(){
    match.textContent = docked ? active.bio + " bound" : nearHealthy ? "no match — passing" : "searching";
    match.className = docked ? "good" : "";
    document.getElementById("rDrug").textContent = Math.round(released * 100) + "%";
-   // viability tracks the drug, not the geometry: it should already be falling
-   // while the payload goes in, before the cell visibly breaks apart
+   // The cell's depicted state follows the timeline. Described as a drawing
+   // ("breaking apart") rather than a percentage, because a number here reads
+   // as a measured kill rate and nothing in this project measures one.
    const kill = THREE.MathUtils.smoothstep(progress, 0.84, 1);
-   document.getElementById("rViab").textContent = Math.round(THREE.MathUtils.lerp(100, 6, kill)) + "%";
+   document.getElementById("rViab").textContent =
+    kill > 0.75 ? "breaking apart" : kill > 0.2 ? "beginning to break down" : "intact";
+   document.getElementById("rSafe").textContent =
+    nearHealthy ? "passing, no binding" : "not bound";
   }
  }
 

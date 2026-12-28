@@ -28,3 +28,10 @@ ml/artifacts/
 # Local tooling residue
 .gstack/
 .chk.mjs
+
+# Derived from the repo-root simulation.html by web/scripts/sync-simulation.mjs
+web/public/simulation.html
+
+# Training reports are reproducible from ml/train.py; the checkpoint they describe
+# is gitignored, so committing them would show metrics for a model nobody can run.
+ml/reports/
