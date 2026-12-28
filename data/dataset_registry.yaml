@@ -63,7 +63,7 @@ tasks:
     known_limitations:
       - 28x28 resolution discards morphological detail a haematologist would use
       - patient grouping unverifiable, so some optimism in the test score is likely
-      - class imbalance: basophil 852 vs neutrophil 2330 in train
+      - "class imbalance: basophil 852 vs neutrophil 2330 in train"
 
   # ----------------------------------------------------------------- skin ---
   skin_lesion_dermamnist:
@@ -103,7 +103,7 @@ tasks:
       ml/data/audit.py runs a perceptual near-duplicate check to size this effect.
     known_limitations:
       - CC BY-NC 4.0 - non-commercial use only, which suits an academic project
-      - severe imbalance: melanocytic nevi dominate at roughly two thirds of the data
+      - "severe imbalance: melanocytic nevi dominate at roughly two thirds of the data"
       - probable lesion-level leakage; test score is an upper bound, stated as such
       - 28x28 cannot resolve the dermoscopic structures clinicians actually grade
 

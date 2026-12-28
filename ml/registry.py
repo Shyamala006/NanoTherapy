@@ -119,6 +119,18 @@ class Registry:
             status = cfg["status"]
             if status not in VALID_STATUSES:
                 raise ValueError(f"{task_id}: unknown status {status!r}")
+
+            # An unquoted "label: value" inside a YAML list parses as a dict, not a
+            # string. That reached the frontend once and crashed React with
+            # "Objects are not valid as a React child". Catch it at load time, where
+            # the error can name the offending entry.
+            limits = cfg.get("known_limitations", [])
+            for i, item in enumerate(limits):
+                if not isinstance(item, str):
+                    raise ValueError(
+                        f"{task_id}: known_limitations[{i}] parsed as {type(item).__name__}, "
+                        f"not a string: {item!r}. A colon followed by a space makes YAML "
+                        f"read the entry as a mapping - wrap it in quotes.")
             self.tasks[task_id] = Task(
                 task_id=task_id,
                 display_name=cfg["display_name"],

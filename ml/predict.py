@@ -76,7 +76,13 @@ class Prediction:
 
 @lru_cache(maxsize=8)
 def load_model(task_id: str):
-    """Load and cache one task's checkpoint. Only registry tasks are reachable."""
+    """Load and cache one task's checkpoint. Only registry tasks are reachable.
+
+    Returns the model and checkpoint only. The Task is deliberately NOT cached
+    here: caching it pinned a stale copy of the registry, so a corrected
+    dataset_registry.yaml kept serving the old text until the process restarted.
+    Callers look the Task up fresh.
+    """
     task = load_registry()[task_id]          # KeyError for anything not registered
     path = task.checkpoint_path
     if not path.is_file():
@@ -89,7 +95,7 @@ def load_model(task_id: str):
     model = build_model(ckpt["arch"], int(ckpt["num_classes"]))
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
-    return model, ckpt, task
+    return model, ckpt
 
 
 def decode_image(raw: bytes) -> Image.Image:
@@ -161,7 +167,9 @@ def build_caveats(task: Task, confidence: float, margin: float,
 
 
 def predict_image(task_id: str, raw: bytes) -> Prediction:
-    model, ckpt, task = load_model(task_id)
+    model, ckpt = load_model(task_id)
+    # Read the task fresh so registry edits take effect without a restart.
+    task = load_registry(refresh=True)[task_id]
     img = decode_image(raw)
     x = preprocess(img, int(ckpt.get("input_size", task.image_size)))
 

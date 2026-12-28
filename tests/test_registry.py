@@ -93,3 +93,33 @@ def test_audit_reports_imbalance_and_leakage_as_warnings():
     assert report["leakage"]["train_vs_test"]["exact_matches"] == 5
     assert any("duplicate" in w for w in report["warnings"])
     assert any("imbalance" in w for w in report["warnings"])
+
+
+def test_every_string_field_is_actually_a_string():
+    """Guards a real bug: an unquoted 'label: value' in a YAML list becomes a dict.
+
+    Two entries did exactly that and crashed the React console with
+    "Objects are not valid as a React child".
+    """
+    reg = load_registry(refresh=True)
+    for task in reg.tasks.values():
+        for i, item in enumerate(task.known_limitations):
+            assert isinstance(item, str), \
+                f"{task.task_id}: known_limitations[{i}] is {type(item).__name__}: {item!r}"
+        assert isinstance(task.label_semantics, str)
+        assert isinstance(task.split_provenance, str)
+        for idx, name in task.labels.items():
+            assert isinstance(name, str), f"{task.task_id}: label {idx} is not a string"
+
+
+def test_registry_rejects_a_dict_in_known_limitations(tmp_path):
+    """The loader must fail loudly rather than let a dict reach the frontend."""
+    import yaml
+    from ml.registry import REGISTRY_PATH, Registry
+    raw = yaml.safe_load(REGISTRY_PATH.read_text(encoding="utf-8"))
+    first = next(iter(raw["tasks"]))
+    raw["tasks"][first]["known_limitations"] = [{"bad entry": "parsed as a mapping"}]
+    bad = tmp_path / "registry.yaml"
+    bad.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="not a string"):
+        Registry(bad)
