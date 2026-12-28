@@ -262,6 +262,55 @@ the 0.05 threshold.
 The leakage audit also found 41 near-duplicate images between train and test (2.0%), so
 even these weak numbers are an upper bound.
 
+### The liver model, and what it is not
+
+`liver_organ_organamnist` (SmallCNN, 141 K parameters, 22 of 25 epochs, 1,728 s) is the
+strongest of the three, on by far the largest test split:
+
+| Metric | Value |
+|---|---|
+| Test accuracy | 0.9264 |
+| Balanced accuracy | 0.9293 |
+| Macro F1 | 0.9262 |
+| ROC AUC (OvR, macro) | 0.9964 |
+| Expected calibration error | 0.0206 |
+| Test images | 17,778 |
+| Classes | 11 |
+| Majority-class baseline | 0.185 |
+
+Unlike the skin model, balanced accuracy (0.929) **exceeds** accuracy (0.926) and macro F1
+tracks both. There is no majority-class collapse here: the task is genuinely learned
+across all eleven classes, with the majority class at only 18.5%.
+
+**This is organ recognition, not cancer detection.** OrganAMNIST is derived from the LiTS
+collection but uses only organ bounding boxes; it contains no tumour labels whatsoever.
+A 92.6% here means the model can tell a kidney from a spleen on an axial CT slice. It
+says nothing about liver cancer, and the dashboard must never be read as though it does.
+This is the row most likely to be misread by someone skimming.
+
+#### The informative failure: laterality
+
+| Class | Recall |
+|---|---|
+| kidney-left | 0.770 |
+| kidney-right | 0.866 |
+| lung-left | 0.999 |
+| lung-right | 0.994 |
+
+The model separates left from right lung almost perfectly but confuses the two kidneys.
+Both pairs are bilateral, so the difference is not about handedness in general: lungs
+differ in shape and lobe count between sides, while kidneys are near mirror images and
+are distinguished mainly by position in the slice. The model is reading organ appearance
+and is weak on pure laterality.
+
+That matters beyond this benchmark. A left/right confusion is a wrong-side error, which
+in any real workflow is a serious class of mistake and is invisible in an accuracy
+figure. It is a good illustration of why per-class recall is published next to every
+headline number in this project.
+
+The leakage audit found 7 exact duplicates between train and test (0.039%), the cleanest
+of the three datasets.
+
 ---
 
 ## 6. Recommended sequencing
