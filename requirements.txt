@@ -1,0 +1,23 @@
+# NanoTherapy Python dependencies
+# CPU-only PyTorch. Install with:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
+PyYAML==6.0.5
+fastapi==0.170.1
+grad-cam==1.5.7
+httpx==0.29.0
+kaggle==2.2.6
+kagglesdk==0.1.40
+medmnist==3.0.2
+numpy==2.4.6
+pandas==3.1.2
+pillow==13.0.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+pytest-cov==7.1.0
+pytest==9.2.0
+python-multipart==0.0.37
+scikit-learn==1.9.1
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
+uvicorn==0.58.0

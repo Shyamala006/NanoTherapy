@@ -1,0 +1,252 @@
+# NanoTherapy dataset registry
+#
+# One entry per research task. This file is the single source of truth for what a
+# task is, what its labels actually mean, and where its data comes from. Training,
+# evaluation, the API and the frontend all read it, so a claim made here is a claim
+# made everywhere.
+#
+# Rules this file enforces:
+#   - labels carry their ORIGINAL dataset meaning, never a coarser relabelling
+#   - a task declares its modality, and a model only ever sees that modality
+#   - status is factual, not aspirational; nothing is TRAINED until an artifact exists
+#
+# status values:
+#   TRAINED_AND_EVALUATED  checkpoint + metrics exist on disk, produced by ml/train.py
+#   DATA_AVAILABLE_NOT_TRAINED  data downloaded and audited, no model yet
+#   EDUCATIONAL_ONLY       no model will be trained; the UI explains the science only
+#   UNAVAILABLE            blocked; `blocked_reason` says why, in plain words
+
+version: 1
+
+tasks:
+
+  # ---------------------------------------------------------------- blood ---
+  blood_cell_bloodmnist:
+    display_name: Blood cell microscopy
+    cancer_context: blood
+    modality: microscopy_blood_smear
+    task_type: multiclass_classification
+    status: DATA_AVAILABLE_NOT_TRAINED
+    source:
+      provider: medmnist
+      key: bloodmnist
+      requires_account: false
+      homepage: https://medmnist.com/
+      paper: https://doi.org/10.1038/s41597-022-01721-8
+      upstream_paper: https://doi.org/10.1016/j.dib.2020.105474
+      license: CC BY 4.0
+      approx_size_mb: 36
+    image_size: 28
+    num_classes: 8
+    labels:
+      0: basophil
+      1: eosinophil
+      2: erythroblast
+      # Verbatim from medmnist.INFO, punctuation included. download_datasets.py
+      # compares these strings exactly and refuses to proceed on any difference.
+      3: immature granulocytes(myelocytes, metamyelocytes and promyelocytes)
+      4: lymphocyte
+      5: monocyte
+      6: neutrophil
+      7: platelet
+    # Said plainly because it is the single most important caveat on this task.
+    label_semantics: >-
+      These are individual peripheral-blood CELL TYPES from healthy and pathological
+      smears, not a leukaemia diagnosis. Classifying one cell as an immature granulocyte
+      is a morphological call. A leukaemia diagnosis needs blast percentage across a
+      whole smear plus flow cytometry, cytogenetics and clinical context. This model
+      must never be described as diagnosing blood cancer.
+    split_provenance: >-
+      Official MedMNIST v2 split. The upstream Acevedo et al. collection does not
+      publish per-patient identifiers, so patient-level independence between train and
+      test CANNOT be verified. Treat test metrics as an upper bound.
+    known_limitations:
+      - 28x28 resolution discards morphological detail a haematologist would use
+      - patient grouping unverifiable, so some optimism in the test score is likely
+      - "class imbalance: basophil 852 vs neutrophil 2330 in train"
+
+  # ----------------------------------------------------------------- skin ---
+  skin_lesion_dermamnist:
+    display_name: Skin lesion dermoscopy
+    cancer_context: skin
+    modality: dermoscopy
+    task_type: multiclass_classification
+    status: DATA_AVAILABLE_NOT_TRAINED
+    source:
+      provider: medmnist
+      key: dermamnist
+      requires_account: false
+      homepage: https://medmnist.com/
+      paper: https://doi.org/10.1038/s41597-022-01721-8
+      upstream_paper: https://doi.org/10.1038/sdata.2018.161
+      license: CC BY-NC 4.0
+      approx_size_mb: 20
+    image_size: 28
+    num_classes: 7
+    labels:
+      0: actinic keratoses and intraepithelial carcinoma
+      1: basal cell carcinoma
+      2: benign keratosis-like lesions
+      3: dermatofibroma
+      4: melanoma
+      5: melanocytic nevi
+      6: vascular lesions
+    label_semantics: >-
+      Seven HAM10000 dermatologic categories. Only three are malignant or pre-malignant
+      (actinic keratoses / intraepithelial carcinoma, basal cell carcinoma, melanoma).
+      Melanocytic nevi, dermatofibroma, benign keratoses and vascular lesions are benign.
+      Calling all seven "skin cancer" would be wrong, and the UI must not do it.
+    split_provenance: >-
+      Official MedMNIST v2 split. HAM10000 contains MULTIPLE IMAGES OF THE SAME LESION
+      (lesion_id), and the MedMNIST split is not documented as lesion-grouped. Near
+      duplicates of one lesion may therefore straddle train and test, inflating accuracy.
+      ml/data/audit.py runs a perceptual near-duplicate check to size this effect.
+    known_limitations:
+      - CC BY-NC 4.0 - non-commercial use only, which suits an academic project
+      - "severe imbalance: melanocytic nevi dominate at roughly two thirds of the data"
+      - probable lesion-level leakage; test score is an upper bound, stated as such
+      - 28x28 cannot resolve the dermoscopic structures clinicians actually grade
+
+  # ---------------------------------------------------------------- liver ---
+  liver_organ_organamnist:
+    display_name: Abdominal CT organ recognition
+    cancer_context: liver
+    modality: ct_abdominal
+    task_type: multiclass_classification
+    status: DATA_AVAILABLE_NOT_TRAINED
+    source:
+      provider: medmnist
+      key: organamnist
+      requires_account: false
+      homepage: https://medmnist.com/
+      paper: https://doi.org/10.1038/s41597-022-01721-8
+      upstream_paper: https://doi.org/10.1016/j.media.2022.102680
+      license: CC BY 4.0
+      approx_size_mb: 35
+    image_size: 28
+    num_classes: 11
+    labels:
+      0: bladder
+      1: femur-left
+      2: femur-right
+      3: heart
+      4: kidney-left
+      5: kidney-right
+      6: liver
+      7: lung-left
+      8: lung-right
+      9: pancreas
+      10: spleen
+    label_semantics: >-
+      This is ORGAN RECOGNITION on axial CT slices derived from the LiTS collection.
+      It is NOT liver cancer detection and contains no tumour labels at all. It is
+      included because the honest liver task - LiTS tumour segmentation - needs about
+      50 GB and cannot run on this machine. Presenting this as a liver-cancer model
+      would be a fabrication; the UI must label it organ recognition.
+    split_provenance: Official MedMNIST v2 split, grouped by source CT volume.
+    known_limitations:
+      - not a cancer task; no tumour ground truth exists in this dataset
+      - 2D slices only, so no volumetric context
+      - the real liver task is segmentation and is blocked on disk space
+
+  # ---------------------------------------------------------------- brain ---
+  brain_tumor_mri_kaggle:
+    display_name: Brain tumour MRI
+    cancer_context: brain
+    modality: mri_brain
+    task_type: multiclass_classification
+    status: UNAVAILABLE
+    blocked_reason: >-
+      Needs a Kaggle API token. Put kaggle.json in ~/.kaggle/ and run
+      scripts/download_datasets.py --task brain_tumor_mri_kaggle to enable it.
+    source:
+      provider: kaggle
+      key: masoudnickparvar/brain-tumor-mri-dataset
+      requires_account: true
+      homepage: https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset
+      license: see dataset page
+      approx_size_mb: 150
+    image_size: 128
+    num_classes: 4
+    labels:
+      0: glioma
+      1: meningioma
+      2: notumor
+      3: pituitary
+    label_semantics: >-
+      Four dataset labels, kept exactly as published. Meningioma and pituitary adenoma
+      are frequently BENIGN. Collapsing these into "brain cancer" would be clinically
+      wrong, so the four labels stay separate everywhere in this project.
+    known_limitations:
+      - assembled from several sources; scanner/source confounding is plausible
+      - no patient identifiers, so train/test independence cannot be verified
+      - audit for cross-split duplicates before trusting any score
+
+  # ----------------------------------------------------------------- lung ---
+  lung_histopathology_lc25000:
+    display_name: Lung histopathology
+    cancer_context: lung
+    modality: histopathology_lung
+    task_type: multiclass_classification
+    status: UNAVAILABLE
+    blocked_reason: >-
+      Needs a Kaggle API token. Put kaggle.json in ~/.kaggle/ and run
+      scripts/download_datasets.py --task lung_histopathology_lc25000 to enable it.
+    source:
+      provider: kaggle
+      key: andrewmvd/lung-and-colon-cancer-histopathological-images
+      requires_account: true
+      homepage: https://www.kaggle.com/datasets/andrewmvd/lung-and-colon-cancer-histopathological-images
+      license: see dataset page
+      approx_size_mb: 800
+    image_size: 128
+    num_classes: 3
+    labels:
+      0: lung_aca (adenocarcinoma)
+      1: lung_n (benign lung tissue)
+      2: lung_scc (squamous cell carcinoma)
+    label_semantics: Lung classes only. The colon classes are out of scope for this task.
+    known_limitations:
+      - LC25000's 25,000 images are AUGMENTED from only 750 originals
+      - a random image split therefore leaks heavily and produces near-perfect scores
+      - without augmentation-family metadata, any score here must be flagged optimistic
+
+  # ----------------------------------------------------------------- bone ---
+  bone_osteosarcoma_tcia:
+    display_name: Osteosarcoma histopathology
+    cancer_context: bone
+    modality: histopathology_bone
+    task_type: multiclass_classification
+    status: UNAVAILABLE
+    blocked_reason: >-
+      The Cancer Imaging Archive requires manual browser download and acceptance of
+      data-use terms. It cannot be automated, and at roughly 5 GB it would also leave
+      under 5 GB free on this machine.
+    source:
+      provider: tcia_manual
+      key: osteosarcoma-tumor-assessment
+      requires_account: true
+      homepage: https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/
+      license: see collection page
+      approx_size_mb: 5000
+    num_classes: 3
+    labels:
+      0: non-tumor
+      1: viable tumor
+      2: necrosis
+    label_semantics: >-
+      Tile-level labels for treatment-response assessment in already-diagnosed
+      osteosarcoma. This is NOT a bone-cancer screening task.
+    known_limitations:
+      - tiles come from a very small number of patients, so generalisation is unproven
+      - any result would be exploratory only
+
+# Cancer contexts the abstract requires. Every one appears in the UI; a context with
+# no trained task says so rather than being quietly dropped.
+cancer_contexts:
+  blood: {label: Blood, primary_task: blood_cell_bloodmnist}
+  lung:  {label: Lung,  primary_task: lung_histopathology_lc25000}
+  skin:  {label: Skin,  primary_task: skin_lesion_dermamnist}
+  brain: {label: Brain, primary_task: brain_tumor_mri_kaggle}
+  liver: {label: Liver, primary_task: liver_organ_organamnist}
+  bone:  {label: Bone,  primary_task: bone_osteosarcoma_tcia}

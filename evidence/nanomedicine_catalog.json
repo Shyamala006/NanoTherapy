@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "compiled": "2026-12-29",
+  "purpose": "A reference catalogue of cancer nanomedicine evidence for an academic project. It is a library, NOT a treatment recommender. Nothing here is indexed by predicted class, and no model output selects an entry: a classifier trained on benchmark images has no bearing on what any patient should receive.",
+  "not_a_recommender": {
+    "rule": "The application must never map a predicted class to a drug, and must never present an entry as a suggested treatment.",
+    "why": "Treatment selection depends on stage, histology, molecular markers, organ function, prior lines of therapy, comorbidities and patient preference. An image classifier sees none of these. Linking a prediction to a payload would imply a clinical inference the system cannot make."
+  },
+
+  "foundational_caveat": {
+    "title": "Passive tumour targeting works far less well in people than in mice",
+    "detail": "The enhanced permeability and retention (EPR) effect is the mechanism by which nanoparticles are assumed to accumulate in tumours through leaky vasculature. It is robust in mouse xenografts and was the basis for most early nanomedicine design. In human tumours it is very limited and highly heterogeneous, producing unpredictable and inefficient extravasation, and this limits the therapeutic efficacy even of nanomedicines already approved for clinical use. Dense extracellular matrix and high interstitial fluid pressure are among the barriers involved.",
+    "why_it_matters_here": "This project's 3D scene shows a carrier reaching a tumour and releasing its payload. That depiction is an idealisation of a mechanism that frequently underperforms in patients. The simulation must be labelled as a mechanism illustration, not as an expected outcome.",
+    "sources": [
+      {
+        "citation": "Zhou Q, Li J, Xiang J, et al. Transcytosis-enabled active extravasation of tumor nanomedicine. Adv Drug Deliv Rev. 2022;189:114480.",
+        "doi": "10.1016/j.addr.2022.114480",
+        "doi_url": "https://doi.org/10.1016/j.addr.2022.114480",
+        "pmid": "35952830",
+        "retrieved_via": "PubMed"
+      },
+      {
+        "citation": "Kim J, Cho H, Lim DK, Joo MK, Kim K. Perspectives for Improving the Tumor Targeting of Nanomedicine via the EPR Effect in Clinical Tumors. Int J Mol Sci. 2023;24(12):10082.",
+        "doi": "10.3390/ijms241210082",
+        "doi_url": "https://doi.org/10.3390/ijms241210082",
+        "pmid": "37373227",
+        "retrieved_via": "PubMed"
+      }
+    ]
+  },
+
+  "entries": [
+    {
+      "id": "pld_doxil",
+      "name": "Pegylated liposomal doxorubicin (PLD)",
+      "brand_examples": ["Doxil", "Caelyx"],
+      "platform": "PEGylated liposome, approximately 100 nm",
+      "payload": "Doxorubicin, a topoisomerase II inhibitor",
+      "payload_chembl": "CHEMBL53463",
+      "targeting_mechanism": "Passive. Long circulation from PEGylation plus whatever EPR the tumour provides. No ligand, no active targeting.",
+      "regulatory_status": "Approved. The first nanomedicine approved for clinical use.",
+      "evidence_level": "Phase III randomised controlled trials",
+      "what_the_trials_show": "In platinum-sensitive relapsed ovarian cancer (CALYPSO, n=976), PLD plus carboplatin gave median progression-free survival of 11.3 months versus 9.4 months for carboplatin plus paclitaxel (HR 0.821, 95% CI 0.72-0.94, p=0.005), with less alopecia, hypersensitivity and sensory neuropathy but more hand-foot syndrome and mucositis. In recurrent ovarian cancer with bevacizumab (AGO-OVAR 2.21, n=682), carboplatin-PLD-bevacizumab gave median PFS of 13.3 months versus 11.6 months for carboplatin-gemcitabine-bevacizumab (HR 0.81, 95% CI 0.68-0.96, p=0.012).",
+      "honest_reading": "The nanoparticle formulation changed the TOXICITY PROFILE more than it transformed survival. The PFS gains are real, statistically significant and clinically useful, but they are measured in months, not cures. This is what a successful cancer nanomedicine actually looks like.",
+      "sources": [
+        {
+          "citation": "Pujade-Lauraine E, Wagner U, Aavall-Lundqvist E, et al. Pegylated liposomal doxorubicin and carboplatin compared with paclitaxel and carboplatin for patients with platinum-sensitive ovarian cancer in late relapse. J Clin Oncol. 2010;28(20):3323-9.",
+          "doi": "10.1200/JCO.2009.25.7519",
+          "doi_url": "https://doi.org/10.1200/JCO.2009.25.7519",
+          "pmid": "20498395",
+          "retrieved_via": "PubMed"
+        },
+        {
+          "citation": "Pfisterer J, Shannon CM, Baumann K, et al. Bevacizumab and platinum-based combinations for recurrent ovarian cancer: a randomised, open-label, phase 3 trial. Lancet Oncol. 2020;21(5):699-709.",
+          "doi": "10.1016/S1470-2045(20)30142-X",
+          "doi_url": "https://doi.org/10.1016/S1470-2045(20)30142-X",
+          "pmid": "32305099",
+          "retrieved_via": "PubMed"
+        }
+      ],
+      "related_context": ["blood", "skin"],
+      "context_note": "Doxorubicin is used across several cancers; this listing is mechanistic background, not an indication list."
+    },
+    {
+      "id": "epr_barrier",
+      "name": "The EPR barrier itself",
+      "platform": "Not a product. The central unsolved problem of the field.",
+      "payload": "N/A",
+      "targeting_mechanism": "Passive accumulation through leaky tumour vasculature, assumed by most approved nanomedicines.",
+      "regulatory_status": "N/A",
+      "evidence_level": "Review of accumulated clinical and preclinical evidence",
+      "what_the_trials_show": "EPR is validated in animal xenograft models but is very limited and highly heterogeneous in human tumours. Dense extracellular matrix and high interstitial fluid pressure obstruct delivery. Active transcytosis across tumour endothelium is being investigated as an EPR-independent route.",
+      "honest_reading": "Most of the gap between nanomedicine's promise and its clinical record sits here. A student presenting this project should be able to explain that the mouse-to-human gap in EPR is the field's central difficulty, not a detail.",
+      "sources": [
+        {
+          "citation": "Zhou Q, Li J, Xiang J, et al. Transcytosis-enabled active extravasation of tumor nanomedicine. Adv Drug Deliv Rev. 2022;189:114480.",
+          "doi": "10.1016/j.addr.2022.114480",
+          "doi_url": "https://doi.org/10.1016/j.addr.2022.114480",
+          "pmid": "35952830",
+          "retrieved_via": "PubMed"
+        },
+        {
+          "citation": "Kim J, Cho H, Lim DK, Joo MK, Kim K. Perspectives for Improving the Tumor Targeting of Nanomedicine via the EPR Effect in Clinical Tumors. Int J Mol Sci. 2023;24(12):10082.",
+          "doi": "10.3390/ijms241210082",
+          "doi_url": "https://doi.org/10.3390/ijms241210082",
+          "pmid": "37373227",
+          "retrieved_via": "PubMed"
+        }
+      ],
+      "related_context": ["liver", "lung", "brain", "skin", "blood", "bone"]
+    }
+  ],
+
+  "payload_reference": {
+    "note": "Drug identifiers verified against ChEMBL v34 via the ChEMBL connector. These are the agents referenced by the 3D simulation's carrier payloads. Listing a drug here is mechanistic context for the animation, NOT a treatment recommendation for any predicted class.",
+    "drugs": [
+      {"name": "Sorafenib", "chembl": "CHEMBL1336", "moa": "multi-kinase (RAF) inhibitor", "first_approval": 2005, "atc": "L01EX02", "context": "liver"},
+      {"name": "Temozolomide", "chembl": "CHEMBL810", "moa": "DNA alkylating prodrug", "first_approval": 1999, "atc": "L01AX03", "context": "brain"},
+      {"name": "Osimertinib", "chembl": "CHEMBL3353410", "moa": "EGFR tyrosine-kinase inhibitor", "first_approval": 2015, "atc": "L01EB04", "context": "lung"},
+      {"name": "Venetoclax", "chembl": "CHEMBL3137309", "moa": "BCL-2 inhibitor", "first_approval": 2016, "atc": "L01XX52", "context": "blood"},
+      {"name": "Vemurafenib", "chembl": "CHEMBL1229517", "moa": "BRAF inhibitor, first-in-class", "first_approval": 2011, "atc": "L01EC01", "context": "skin"},
+      {"name": "Doxorubicin", "chembl": "CHEMBL53463", "moa": "topoisomerase IIalpha inhibitor", "first_approval": 1974, "atc": "L01DB01", "context": "bone"}
+    ]
+  },
+
+  "attribution": {
+    "literature": "Article metadata and abstracts retrieved from PubMed. DOI links are included for every cited article as required.",
+    "chemistry": "Drug identifiers, mechanisms of action and approval years from the EMBL-EBI ChEMBL database, version 34.",
+    "further_reading": [
+      {"name": "NCI Nanotechnology Characterization Laboratory", "url": "https://www.cancer.gov/nano"},
+      {"name": "ClinicalTrials.gov", "url": "https://clinicaltrials.gov/"}
+    ]
+  }
+}
