@@ -21,6 +21,7 @@ import torch
 from PIL import Image
 
 from ml.models import build_model
+from ml.saliency import gradcam_overlay
 from ml.registry import Task, load_registry
 
 # A 50 MP cap. Normal medical images are far below this; a decompression bomb is not.
@@ -53,6 +54,7 @@ class Prediction:
     low_confidence: bool
     caveats: list[str] = field(default_factory=list)
     model_info: dict[str, Any] = field(default_factory=dict)
+    saliency: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -67,6 +69,7 @@ class Prediction:
             "low_confidence": self.low_confidence,
             "caveats": self.caveats,
             "model": self.model_info,
+            "saliency": self.saliency,
             "disclaimer": (
                 "Academic research prototype. This is a benchmark-dataset model "
                 "and its output is not a diagnosis, a screening result, or a basis "
@@ -182,6 +185,8 @@ def predict_image(task_id: str, raw: bytes) -> Prediction:
     confidence = float(probs[top])
     margin = float(probs[top] - probs[second]) if second != top else 1.0
     metrics = task.load_metrics()
+    # Returns None on any failure; an explainability extra never breaks a prediction.
+    saliency = gradcam_overlay(model, x, top, img)
 
     return Prediction(
         task_id=task_id,
@@ -200,4 +205,5 @@ def predict_image(task_id: str, raw: bytes) -> Prediction:
             "trained_at": (metrics or {}).get("trained_at"),
             "pretrained_weights": (metrics or {}).get("pretrained_weights"),
         },
+        saliency=saliency,
     )

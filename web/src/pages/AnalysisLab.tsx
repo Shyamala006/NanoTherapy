@@ -232,6 +232,29 @@ export default function AnalysisLab() {
               <p className="mt-3 text-[11.5px] leading-relaxed text-[#f0b35e]">
                 {result.disclaimer}
               </p>
+
+              {result.saliency && (
+                <div className="mt-5">
+                  <p className="text-[11px] uppercase tracking-wide text-[#7f98ad]">
+                    Where the gradients concentrated
+                  </p>
+                  <img
+                    src={result.saliency.overlay_png}
+                    alt={
+                      `${result.saliency.method} overlay for the predicted class ` +
+                      `${result.predicted_label}. Warm regions are where gradient ` +
+                      `magnitude was highest. Computed at ` +
+                      `${result.saliency.source_grid} and upsampled, so it shows ` +
+                      `rough regions, not boundaries.`
+                    }
+                    className="mt-2 w-full max-w-[220px] rounded border border-[#1b2a38]"
+                  />
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#7f98ad]">
+                    {/* caveat already names the grid; don't repeat it here */}
+                    {result.saliency.caveat}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </Card>

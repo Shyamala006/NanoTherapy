@@ -42,11 +42,26 @@ would let the interface say "this does not look like the expected modality" inst
 guessing. This is the change that would most reduce the chance of the system being
 misused.
 
-## 6. Explainability
+## 6. Explainability — partly built
 
-`grad-cam` is already installed. Grad-CAM overlays on the final convolutional block would
-let a reviewer see whether a model attends to the lesion or to a ruler, a label, or a
-border artefact — a common and embarrassing failure in dermoscopy datasets.
+Grad-CAM is now implemented (`ml/saliency.py`) and every prediction from a trained
+checkpoint carries an overlay, shown in the Analysis Lab. It hooks the model's
+`cam_target_layer` and reports that layer's **true** spatial resolution rather than the
+upsampled image size, because stating `28x28` for a `7x7` map would overstate the
+evidence in the very caption written to prevent that. A test enforces it.
+
+What remains:
+
+- **Sanity checks.** Published work shows some saliency methods produce near-identical
+  maps for a trained network and one with randomised weights. Running the model-
+  randomisation and label-randomisation tests would show whether these maps carry signal
+  at all. Until that is done, the overlay is a visualisation, not evidence.
+- **Dermoscopy artefact audit.** The original motivation stands: checking whether the
+  skin model attends to the lesion or to a ruler, ink mark, or border artefact. That
+  needs the skin checkpoint plus a hand-labelled sample of artefact-bearing images.
+- **Higher-resolution attribution.** A `7x7` grid on a 28px input is too coarse to
+  localise anything smaller than a nucleus. Training at a larger input size would do more
+  for explainability than changing the attribution method.
 
 ## 7. Confidence intervals
 

@@ -71,6 +71,13 @@ export interface Prediction {
   low_confidence: boolean;
   caveats: string[];
   model: Record<string, unknown>;
+  // null whenever Grad-CAM could not run; the prediction is still valid.
+  saliency: {
+    overlay_png: string;
+    source_grid: string;
+    method: string;
+    caveat: string;
+  } | null;
   disclaimer: string;
 }
 

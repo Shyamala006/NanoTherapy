@@ -237,3 +237,31 @@ incapable of overstating that number: deriving status from disk rather than conf
 measuring leakage instead of assuming clean splits, refusing to train on unavailable
 data, and relabelling the animation values that read as measurements. The honesty
 machinery is most of the engineering.
+
+**31. The heatmap shows the model looking at the right part of the cell. Doesn't that prove it works?**
+
+No, and this is the question most worth getting right. The overlay is Grad-CAM: it shows
+where gradients for the predicted class concentrated at the last convolutional layer. Three
+reasons that is not proof:
+
+- **It is computed at 7x7 and upsampled 32x to 224px.** Every smooth curve on screen is
+  bilinear interpolation. The model never saw a boundary there; the real evidence is 49
+  numbers.
+- **Attention is not reasoning.** A model can attend to the correct region and still
+  classify it wrongly, which is exactly what happens on our misclassified basophil — the
+  heatmap centres on the cell, and the answer is still wrong.
+- **Saliency maps have failed published sanity checks.** Some methods produce nearly the
+  same map for a trained network and one with randomised weights. We have not run those
+  checks, so the honest claim is "this is where the gradients were", not "this is why".
+
+It is in the interface because reviewers reasonably ask where the model looked, and
+answering with the caveats attached is better than refusing. The caption on the page says
+all of the above.
+
+**32. Why does the caption say 7x7 when the image is 224 pixels?**
+
+Because 7x7 is the truth. The Grad-CAM library returns a map already resized to the input
+size, so reading its shape would report 28x28 and make the evidence look finer than it is.
+We register a forward hook on the target layer and record that layer's own output shape
+instead. A test asserts the reported grid is strictly coarser than the input, so the
+caption cannot silently start overstating resolution again.
