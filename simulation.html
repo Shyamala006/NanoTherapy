@@ -205,7 +205,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
  <canvas id="lossChart" width="600" height="140"></canvas>
  <div class="key"><span><i style="background:#ff7aa8"></i>training loss</span>
   <span><i style="background:#4dffc4"></i>validation accuracy</span></div>
- <div class="row"><span>Architecture</span><b>8 → 16 → 6 MLP</b></div>
+ <div class="row"><span>Architecture</span><b id="mArch">—</b></div>
  <div class="row"><span>Split</span><b id="mTrain">—</b></div>
  <div class="row"><span>Epoch</span><b id="mEpoch">0</b></div>
  <div class="row"><span>Test accuracy</span><b id="mAcc" class="good">—</b></div>
@@ -219,7 +219,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
  <h2>CONFUSION MATRIX · HELD-OUT TEST SET</h2>
  <div id="cm"></div>
  <p class="note">Rows = true type, columns = predicted. Brain and skin both raise
-  S-100B, so MIA is the marker that separates them.</p>
+  S-100B, so MIA separates those two; GFAP is what marks out brain on its own.</p>
 
  <h2>WHERE THE NUMBERS COME FROM</h2>
  <div id="sources"></div>
@@ -283,35 +283,45 @@ import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
    network has to learn and the confusion matrix stays honest.
    ===================================================================== */
 
-const MARKERS = ["AFP","CEA","CYFRA 21-1","S-100B","MIA","β2-M","LDH","ALP"];
+const MARKERS = ["AFP","CEA","CYFRA 21-1","S-100B","MIA","β2-M","LDH","ALP","GFAP"];
 const CLASSES = ["liver","lung","brain","skin","blood","bone"];
 const SHORT = {liver:"Liver",lung:"Lung",brain:"Brain",skin:"Skin",blood:"Blood",bone:"Bone"};
 
 // Real clinical units and adult reference ranges. The class means below are set
 // from published values, not invented: every number traceable to a paper is
 // listed in SOURCES and shown in the AI details drawer.
-const UNITS = ["ng/mL","ng/mL","ng/mL","µg/L","ng/mL","mg/L","U/L","U/L"];
-const REF   = ["<10","<5","<3.3","<0.10","<10","<2.5","140–280","40–130"];
+const UNITS = ["ng/mL","ng/mL","ng/mL","µg/L","ng/mL","mg/L","U/L","U/L","µg/L"];
+const REF   = ["<10","<5","<3.3","<0.10","<10","<2.5","140–280","40–130","0 (undetectable)"];
 
 // Per-class marker means, in the units above.
 const PROFILES = {
+ //      AFP   CEA  CYF  S100B  MIA  β2M  LDH  ALP  GFAP
  // AFP 450: >400 ng/mL is the prognostic threshold in HBV-associated HCC (Yang 2016).
- liver:[450,  6.0, 2.0, 0.08,  8, 2.2, 260, 190],
+ liver:[450,  6.0, 2.0, 0.08,  8, 2.2, 260, 190, 0.005],
  // CYFRA 21-1 raised in NSCLC; high level predicts poorer overall survival (Xu 2015).
- lung: [  5, 18.0, 8.5, 0.08,  8, 2.3, 300,  95],
- // Brain: see SOURCES.brain — no validated serum panel exists. Weakest row here.
- brain:[  4,  3.0, 2.0, 0.42,  9, 2.4, 290,  85],
+ lung: [  5, 18.0, 8.5, 0.08,  8, 2.3, 300,  95, 0.005],
+ // GFAP 0.18 µg/L is the median in 50 histologically proven GBM cases (Jung 2007).
+ // S-100B is only mildly raised: it is a nervous-system protein, not GBM-specific.
+ brain:[  4,  3.0, 2.0, 0.25,  9, 2.4, 290,  85, 0.180],
  // S-100B is the most studied melanoma marker; LDH is the stage-IV standard (Bánfalvi 2003).
- skin: [  4,  3.5, 2.2, 0.35, 28, 2.5, 420,  95],
+ skin: [  4,  3.5, 2.2, 0.35, 28, 2.5, 420,  95, 0.005],
  // β2-microglobulin is an established CLL prognostic factor (Chen 2016).
- blood:[  4,  3.0, 2.1, 0.08,  8, 5.2, 520, 110],
+ blood:[  4,  3.0, 2.1, 0.08,  8, 5.2, 520, 110, 0.005],
  // LDH >850 U/L (OR 9.0) and ALP >280 U/L (OR 10.3) predict skeletal mets (Marais 2015).
- bone: [  4,  3.0, 2.1, 0.08,  8, 2.4, 880, 320]
+ bone: [  4,  3.0, 2.1, 0.08,  8, 2.4, 880, 320, 0.005]
 };
 
-// Per-marker standard deviation, in each marker's own units — a single SIGMA
-// cannot work now that AFP runs in the hundreds and S-100B in hundredths.
-const SPREAD = [120, 4.0, 1.8, 0.09, 6, 0.9, 150, 75];
+// Spread is relative to the class mean, with an absolute floor for assay noise:
+// SD = max(FLOOR, CV * mean). A single per-marker SD was wrong — it gave a
+// patient with normal AFP (mean 4) the same ±120 ng/mL swing as an HCC patient.
+const FLOOR = [2, 1.0, 0.5, 0.02, 2, 0.3, 35, 18, 0.004];
+// GFAP is strongly right-skewed, so it gets a much wider CV. These two values
+// are tuned so the synthetic GBM samples reproduce Jung's reported figures:
+// ~80% detectable (he found 40 of 50) and ~73% over the 0.05 µg/L cut-off
+// (his sensitivity was 76%), while every other class stays near the 0–0.024
+// µg/L range he measured in controls. Asserted below.
+const CV = [0.28, 0.28, 0.28, 0.28, 0.28, 0.28, 0.28, 0.28, 1.2];
+const sd = (k, mu) => Math.max(FLOOR[k], CV[k] * mu);
 
 // What each class mean rests on. Shown in the drawer so the numbers are checkable.
 const SOURCES = {
@@ -319,8 +329,9 @@ const SOURCES = {
         c:"Yang et al., Br J Surg 2016", d:"10.1002/bjs.10093"},
  lung: {n:"Meta-analysis, 31 studies, 6394 patients: high serum CYFRA 21-1 predicts worse overall survival, HR 1.60 (95% CI 1.36–1.89).",
         c:"Xu et al., Sci Rep 2015", d:"10.1038/srep09444"},
- brain:{n:"No validated serum marker panel exists for glioma — S-100B is a nervous-system protein, so this row is an informed placeholder, not a published panel. It is the weakest evidence in this model.",
-        c:"no supporting panel found", d:""},
+ brain:{n:"Serum GFAP in 50 histologically proven glioblastomas: median 0.18 µg/L, detectable in 40 of 50. Controls and non-GBM tumours were at zero (range 0–0.024). A cut-off of 0.05 µg/L was 76% sensitive and 100% specific. A later prospective series (n=113) replicated this at moderate accuracy — 85% sensitivity, 70% specificity at ≥0.01 µg/L — so GFAP is included as a real but imperfect marker.",
+        c:"Jung et al., Brain 2007", d:"10.1093/brain/awm263",
+        c2:"Tichy et al., J Neurooncol 2016 (replication)", d2:"10.1007/s11060-015-1978-8"},
  skin: {n:"Review of melanoma markers: S-100B has high specificity and is a stage-independent prognostic factor; LDH is the best stage-IV marker; MIA is also reliable.",
         c:"Bánfalvi et al., Magy Onkol 2003 (PMID 12704461)", d:""},
  blood:{n:"β2-microglobulin is listed among the established biochemical prognostic factors in chronic lymphocytic leukaemia, alongside thymidine kinase, CD49d, CD38 and ZAP-70.",
@@ -349,7 +360,23 @@ const samples = [];
 for (let c = 0; c < CLASSES.length; c++) {
  const mu = PROFILES[CLASSES[c]];
  for (let i = 0; i < PER_CLASS; i++)
-  samples.push({x: mu.map((m, k) => Math.max(0, m + gauss() * SPREAD[k])), y: c});
+  samples.push({x: mu.map((m, k) => Math.max(0, m + gauss() * sd(k, m))), y: c});
+}
+
+// The GFAP column is the one claiming to match a specific published result, so
+// check it against that result rather than trusting the constants above.
+{
+ const G = MARKERS.indexOf("GFAP"), brainY = CLASSES.indexOf("brain");
+ const gbm = samples.filter(s => s.y === brainY).map(s => s.x[G]);
+ const rest = samples.filter(s => s.y !== brainY).map(s => s.x[G]);
+ const detectable = gbm.filter(v => v > 0).length / gbm.length;
+ const overCut = gbm.filter(v => v > 0.05).length / gbm.length;
+ console.assert(detectable > 0.68 && detectable < 0.92,
+  `GFAP detectable in GBM should sit near Jung's 40/50; got ${(detectable * 100).toFixed(0)}%`);
+ console.assert(overCut > 0.62 && overCut < 0.88,
+  `GFAP over the 0.05 cut-off should sit near Jung's 76% sensitivity; got ${(overCut * 100).toFixed(0)}%`);
+ console.assert(Math.max(...rest) < 0.05,
+  `non-GBM GFAP must stay under the 0.05 cut-off; got ${Math.max(...rest).toFixed(3)}`);
 }
 for (let i = samples.length - 1; i > 0; i--) {
  const j = Math.floor(rand() * (i + 1));
@@ -1051,14 +1078,20 @@ const markerBars = buildBars(document.getElementById("markerBars"),
 
 // Each marker now has its own scale (AFP in the hundreds, S-100B in hundredths),
 // so a bar is drawn against that marker's own highest class mean.
-const FULLSCALE = MARKERS.map((_, i) =>
- Math.max(...CLASSES.map(c => PROFILES[c][i])) + 2 * SPREAD[i]);
-const fmt = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+const FULLSCALE = MARKERS.map((_, i) => {
+ const peak = Math.max(...CLASSES.map(c => PROFILES[c][i]));
+ return peak + 2 * sd(i, peak);
+});
+// GFAP lives in thousandths, AFP in the hundreds — pick precision by magnitude.
+const fmt = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1)
+ : v >= 0.1 ? v.toFixed(2) : v.toFixed(3);
 const probBars = buildBars(document.getElementById("probBars"), CLASSES.map(c => SHORT[c]), "prob");
 
 document.getElementById("sources").innerHTML = CLASSES.map(c => {
  const s = SOURCES[c], k = CANCERS[c];
- const cite = s.d ? `<a href="https://doi.org/${s.d}" target="_blank" rel="noopener">${s.c}</a>` : s.c;
+ const link = (name, doi) => doi
+  ? `<a href="https://doi.org/${doi}" target="_blank" rel="noopener">${name}</a>` : name;
+ const cite = [link(s.c, s.d)].concat(s.c2 ? [link(s.c2, s.d2)] : []).join("<br>");
  return `<div class="src"><b>${SHORT[c]}</b> — ${s.n}
   <div class="cite">${cite}</div>
   <div class="cite">Payload: ${k.drug} (${k.chembl}, ${k.moa}, approved ${k.approved}) ·
@@ -1223,6 +1256,7 @@ function animate(){
     `training should improve accuracy: ${accBefore.toFixed(3)} -> ${testAcc.toFixed(3)}`);
    document.getElementById("mAcc").textContent = (testAcc * 100).toFixed(1) + "%";
    document.getElementById("mTrain").textContent = `${train.length} / ${val.length} / ${test.length}`;
+   document.getElementById("mArch").textContent = `${NF} → ${NH} → ${NC} MLP`;
    buildConfusion();
    document.getElementById("scanBtn").disabled = false;
    document.getElementById("loading").style.display = "none";
