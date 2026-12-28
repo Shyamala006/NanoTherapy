@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Datasets — never commit medical image data or multi-GB archives.
+# scripts/download_datasets.py reproduces these from documented sources.
+data/external/
+data/processed/
+*.npz
+*.nii
+*.nii.gz
+
+# Trained artifacts are reproducible from ml/train.py; keep them out of git.
+ml/artifacts/
+*.pt
+*.pth
+*.joblib
+
+# Local tooling residue
+.gstack/
+.chk.mjs
