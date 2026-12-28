@@ -219,6 +219,49 @@ resolution, 7 classified correctly. The one miss (a basophil read as an immature
 granulocyte) returned 0.548 confidence, so the calibration flagged its own uncertainty
 rather than asserting a wrong answer confidently.
 
+### The skin model is the cautionary result
+
+`skin_lesion_dermamnist` (ResNet18, 11.2 M parameters, 20 of 25 epochs, 1,667 s) also
+trained to completion. Its headline number should not be quoted on its own:
+
+| Metric | Value |
+|---|---|
+| Test accuracy | 0.7426 |
+| **Majority-class baseline** | **0.6690** |
+| Balanced accuracy | 0.6331 |
+| Macro F1 | 0.5877 |
+| ROC AUC (OvR, macro) | 0.9197 |
+| Expected calibration error | **0.1409** |
+
+Melanocytic nevi are 66.9% of the test split. Predicting that one class for every image
+scores 66.9%. The model scores 74.3%, so it is **7.4 points better than a constant
+guess**, not 74% good. This is why the console shows macro F1 beside accuracy everywhere
+and why the training script records a majority baseline at all.
+
+Per-class recall, worst first:
+
+| Class | Recall | n |
+|---|---|---|
+| dermatofibroma | 0.391 | 23 |
+| actinic keratoses / intraepithelial carcinoma | 0.530 | 66 |
+| **melanoma** | **0.592** | 223 |
+| basal cell carcinoma | 0.602 | 103 |
+| benign keratosis-like lesions | 0.686 | 220 |
+| melanocytic nevi | 0.802 | 1341 |
+| vascular lesions | 0.828 | 29 |
+
+**The model misses 41% of melanomas.** That is the single most consequential number in
+this project, and it is the opposite of the error a screening tool may make: a missed
+melanoma is a missed cancer. Nothing in this repository should be described as skin
+cancer detection on the strength of 74.3% accuracy.
+
+Its ECE of 0.141 is 24x worse than the blood model's 0.006, so its confidence scores
+overstate reliability as well. `build_caveats` surfaces that warning automatically above
+the 0.05 threshold.
+
+The leakage audit also found 41 near-duplicate images between train and test (2.0%), so
+even these weak numbers are an upper bound.
+
 ---
 
 ## 6. Recommended sequencing
