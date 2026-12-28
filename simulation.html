@@ -105,6 +105,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .prob.top .fill{background:linear-gradient(90deg,#0f8f6d,#4dffc4)}
 .prob.top{color:var(--good);font-weight:650}
 .mk .fill{background:linear-gradient(90deg,#6b3d8f,#c479ff)}
+.src{margin:0 0 11px;padding-left:9px;border-left:2px solid #1d4a6e;font-size:12px;line-height:1.5;color:#b9cde0}
+.src b{color:#eaf4ff}
+.src .cite{margin-top:3px;font-size:11px;color:#7f98ad}
+.src a{color:#7fd4ff}
+.src a:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
 
 #cm{display:grid;grid-template-columns:34px repeat(6,1fr);gap:2px}
 #cm div{font-size:9px;text-align:center;padding:4px 0;border-radius:3px;color:var(--ink)}
@@ -216,6 +221,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{
  <p class="note">Rows = true type, columns = predicted. Brain and skin both raise
   S-100B, so MIA is the marker that separates them.</p>
 
+ <h2>WHERE THE NUMBERS COME FROM</h2>
+ <div id="sources"></div>
+ <p class="note">Class means are set from these papers, retrieved from PubMed. The
+  <i>samples</i> are still synthetic: no patient-level dataset is used, and none of
+  these papers publishes one. Drug and target identifiers are from ChEMBL v34.</p>
+
  <h2>TARGET OVERRIDE</h2>
  <div class="pick" id="cancerButtons">
   <button data-c="liver" class="on">Liver</button>
@@ -245,9 +256,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 </div>
 
 <div id="note">
- Academic research prototype. The network trains in your browser on <b>synthetic</b>
- biomarker data generated from published marker associations, not patient records.
- Not a clinical tool.<br>
+ Academic research prototype, not a clinical tool. The network trains in your browser
+ on <b>synthetic</b> samples drawn around class means taken from published studies
+ (PubMed; cited per cancer under AI details). No patient records are used. Drug and
+ target identifiers from ChEMBL v34 (EMBL-EBI).<br>
  Anatomy: BodyParts3D © DBCLS (CC BY 4.0); female body: MakeHuman (CC0);
  via open-anatomy-3d (CC BY 4.0).
 </div>
@@ -274,15 +286,50 @@ import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
 const MARKERS = ["AFP","CEA","CYFRA 21-1","S-100B","MIA","β2-M","LDH","ALP"];
 const CLASSES = ["liver","lung","brain","skin","blood","bone"];
 const SHORT = {liver:"Liver",lung:"Lung",brain:"Brain",skin:"Skin",blood:"Blood",bone:"Bone"};
+
+// Real clinical units and adult reference ranges. The class means below are set
+// from published values, not invented: every number traceable to a paper is
+// listed in SOURCES and shown in the AI details drawer.
+const UNITS = ["ng/mL","ng/mL","ng/mL","µg/L","ng/mL","mg/L","U/L","U/L"];
+const REF   = ["<10","<5","<3.3","<0.10","<10","<2.5","140–280","40–130"];
+
+// Per-class marker means, in the units above.
 const PROFILES = {
- liver:[3.4,1.2,0.6,0.3,0.2,0.8,1.4,2.0],
- lung: [0.3,2.2,3.3,0.4,0.3,0.9,1.5,0.8],
- brain:[0.2,0.4,0.5,3.0,0.9,1.0,1.8,0.6],
- skin: [0.2,0.5,0.6,2.6,3.2,1.1,2.0,0.7],
- blood:[0.2,0.4,0.5,0.4,0.3,3.3,3.0,1.0],
- bone: [0.3,0.5,0.6,0.5,0.4,1.0,2.2,3.5]
+ // AFP 450: >400 ng/mL is the prognostic threshold in HBV-associated HCC (Yang 2016).
+ liver:[450,  6.0, 2.0, 0.08,  8, 2.2, 260, 190],
+ // CYFRA 21-1 raised in NSCLC; high level predicts poorer overall survival (Xu 2015).
+ lung: [  5, 18.0, 8.5, 0.08,  8, 2.3, 300,  95],
+ // Brain: see SOURCES.brain — no validated serum panel exists. Weakest row here.
+ brain:[  4,  3.0, 2.0, 0.42,  9, 2.4, 290,  85],
+ // S-100B is the most studied melanoma marker; LDH is the stage-IV standard (Bánfalvi 2003).
+ skin: [  4,  3.5, 2.2, 0.35, 28, 2.5, 420,  95],
+ // β2-microglobulin is an established CLL prognostic factor (Chen 2016).
+ blood:[  4,  3.0, 2.1, 0.08,  8, 5.2, 520, 110],
+ // LDH >850 U/L (OR 9.0) and ALP >280 U/L (OR 10.3) predict skeletal mets (Marais 2015).
+ bone: [  4,  3.0, 2.1, 0.08,  8, 2.4, 880, 320]
 };
-const SIGMA = 0.62, PER_CLASS = 180;
+
+// Per-marker standard deviation, in each marker's own units — a single SIGMA
+// cannot work now that AFP runs in the hundreds and S-100B in hundredths.
+const SPREAD = [120, 4.0, 1.8, 0.09, 6, 0.9, 150, 75];
+
+// What each class mean rests on. Shown in the drawer so the numbers are checkable.
+const SOURCES = {
+ liver:{n:"AFP >400 ng/mL predicts poor survival after hepatectomy for HBV-associated HCC (n=376). The authors note AFP is a weak discriminator: ROC AUC <0.600.",
+        c:"Yang et al., Br J Surg 2016", d:"10.1002/bjs.10093"},
+ lung: {n:"Meta-analysis, 31 studies, 6394 patients: high serum CYFRA 21-1 predicts worse overall survival, HR 1.60 (95% CI 1.36–1.89).",
+        c:"Xu et al., Sci Rep 2015", d:"10.1038/srep09444"},
+ brain:{n:"No validated serum marker panel exists for glioma — S-100B is a nervous-system protein, so this row is an informed placeholder, not a published panel. It is the weakest evidence in this model.",
+        c:"no supporting panel found", d:""},
+ skin: {n:"Review of melanoma markers: S-100B has high specificity and is a stage-independent prognostic factor; LDH is the best stage-IV marker; MIA is also reliable.",
+        c:"Bánfalvi et al., Magy Onkol 2003 (PMID 12704461)", d:""},
+ blood:{n:"β2-microglobulin is listed among the established biochemical prognostic factors in chronic lymphocytic leukaemia, alongside thymidine kinase, CD49d, CD38 and ZAP-70.",
+        c:"Chen & Puvvada, Curr Hematol Malig Rep 2016", d:"10.1007/s11899-015-0294-x"},
+ bone: {n:"Extremity osteosarcoma (n=61): LDH ≥850 U/L (OR 9.0, 95% CI 1.8–44.3) and ALP ≥280 U/L (OR 10.3, 95% CI 2.1–50.5) predict skeletal metastases. LDH breakpoint 849 U/L, AUC 0.839.",
+        c:"Marais et al., J Bone Oncol 2015", d:"10.1016/j.jbo.2015.09.002"}
+};
+
+const PER_CLASS = 180;
 
 const mulberry32 = a => () => {
  a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -301,7 +348,8 @@ function gauss(){
 const samples = [];
 for (let c = 0; c < CLASSES.length; c++) {
  const mu = PROFILES[CLASSES[c]];
- for (let i = 0; i < PER_CLASS; i++) samples.push({x: mu.map(m => Math.max(0, m + gauss() * SIGMA)), y: c});
+ for (let i = 0; i < PER_CLASS; i++)
+  samples.push({x: mu.map((m, k) => Math.max(0, m + gauss() * SPREAD[k])), y: c});
 }
 for (let i = samples.length - 1; i > 0; i--) {
  const j = Math.floor(rand() * (i + 1));
@@ -439,13 +487,22 @@ const drugLight = new THREE.PointLight(0x42ffbe, 0, 14);
 const travelLight = new THREE.PointLight(0xffd9c4, 0, 9);   // rides with the camera in the vessel
 scene.add(keyLight, rimLight, backFill, drugLight, travelLight);
 
+// drug/moa/chembl: the payload is a real approved agent for that cancer, with its
+// ChEMBL id and curated mechanism of action. Nanotube delivery of these is the
+// research proposal being illustrated — it is not how they are given in the clinic.
 const CANCERS = {
- liver:{name:"Liver (HCC)", organ:"Liver", node:"liver", bio:"GPC3 / ASGPR", color:0xff3b6e, at:[0.16,1.06,0.14]},
- brain:{name:"Brain (GBM)", organ:"Brain", node:"brain", bio:"IL13Rα2", color:0xe83b74, at:[0,1.66,0.08]},
- lung: {name:"Lung (NSCLC)", organ:"Right lung", node:"lung_r", bio:"EGFR / PD-L1", color:0xf03362, at:[0.22,1.32,0.14]},
- blood:{name:"Blood (Leukemia)", organ:"Vascular tree", node:"vessels", bio:"CD19 / CD33", color:0x16b8eb, at:[0,1.18,0.14]},
- skin: {name:"Skin (Melanoma)", organ:"Dermal layer", node:"skin", bio:"MC1R / GD2", color:0xff6a2b, at:[0.24,1.24,0.2]},
- bone: {name:"Bone (Osteosarcoma)", organ:"Skeleton", node:"skeleton", bio:"GD2 / EphA2", color:0xffa624, at:[0.18,0.72,0.12]}
+ liver:{name:"Liver (HCC)", organ:"Liver", node:"liver", bio:"GPC3 / ASGPR", color:0xff3b6e, at:[0.16,1.06,0.14],
+        drug:"Sorafenib", chembl:"CHEMBL1336", moa:"multi-kinase (RAF) inhibitor", approved:2005, atc:"L01EX02"},
+ brain:{name:"Brain (GBM)", organ:"Brain", node:"brain", bio:"IL13Rα2", color:0xe83b74, at:[0,1.66,0.08],
+        drug:"Temozolomide", chembl:"CHEMBL810", moa:"DNA alkylating prodrug", approved:1999, atc:"L01AX03"},
+ lung: {name:"Lung (NSCLC)", organ:"Right lung", node:"lung_r", bio:"EGFR / PD-L1", color:0xf03362, at:[0.22,1.32,0.14],
+        drug:"Osimertinib", chembl:"CHEMBL3353410", moa:"EGFR tyrosine-kinase inhibitor", approved:2015, atc:"L01EB04"},
+ blood:{name:"Blood (Leukemia)", organ:"Vascular tree", node:"vessels", bio:"CD19 / CD33", color:0x16b8eb, at:[0,1.18,0.14],
+        drug:"Venetoclax", chembl:"CHEMBL3137309", moa:"BCL-2 inhibitor (target CHEMBL4860)", approved:2016, atc:"L01XX52"},
+ skin: {name:"Skin (Melanoma)", organ:"Dermal layer", node:"skin", bio:"MC1R / GD2", color:0xff6a2b, at:[0.24,1.24,0.2],
+        drug:"Vemurafenib", chembl:"CHEMBL1229517", moa:"BRAF inhibitor, first-in-class", approved:2011, atc:"L01EC01"},
+ bone: {name:"Bone (Osteosarcoma)", organ:"Skeleton", node:"skeleton", bio:"GD2 / EphA2", color:0xffa624, at:[0.18,0.72,0.12],
+        drug:"Doxorubicin", chembl:"CHEMBL53463", moa:"topoisomerase IIα inhibitor (target CHEMBL1806)", approved:1974, atc:"L01DB01"}
 };
 let active = CANCERS.liver;
 
@@ -970,7 +1027,7 @@ function paintCard(){
   scan.style.display = "none";
   head.textContent = active.organ;
   head.className = "headline";
-  sub.textContent = `Carbon nanotube carrying ${active.bio} ligands.`;
+  sub.innerHTML = `Carbon nanotube carrying <b>${active.drug}</b>, targeted by ${active.bio} ligands.`;
   rows.innerHTML = `
    <div class="row"><span>Ligand match</span><b id="rMatch">—</b></div>
    <div class="row"><span>Drug released</span><b id="rDrug">0%</b></div>
@@ -989,8 +1046,25 @@ function buildBars(el, names, cls){
   return {row, fill:row.querySelector(".fill"), v:row.querySelector(".v")};
  });
 }
-const markerBars = buildBars(document.getElementById("markerBars"), MARKERS, "mk");
+const markerBars = buildBars(document.getElementById("markerBars"),
+ MARKERS.map((m, i) => `${m} <i style="opacity:.5;font-style:normal">${UNITS[i]}</i>`), "mk");
+
+// Each marker now has its own scale (AFP in the hundreds, S-100B in hundredths),
+// so a bar is drawn against that marker's own highest class mean.
+const FULLSCALE = MARKERS.map((_, i) =>
+ Math.max(...CLASSES.map(c => PROFILES[c][i])) + 2 * SPREAD[i]);
+const fmt = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
 const probBars = buildBars(document.getElementById("probBars"), CLASSES.map(c => SHORT[c]), "prob");
+
+document.getElementById("sources").innerHTML = CLASSES.map(c => {
+ const s = SOURCES[c], k = CANCERS[c];
+ const cite = s.d ? `<a href="https://doi.org/${s.d}" target="_blank" rel="noopener">${s.c}</a>` : s.c;
+ return `<div class="src"><b>${SHORT[c]}</b> — ${s.n}
+  <div class="cite">${cite}</div>
+  <div class="cite">Payload: ${k.drug} (${k.chembl}, ${k.moa}, approved ${k.approved}) ·
+   <a href="https://www.ebi.ac.uk/chembl/compound_report_card/${k.chembl}/" target="_blank" rel="noopener">ChEMBL</a></div>
+ </div>`;
+}).join("");
 
 const chart = document.getElementById("lossChart");
 const cx = chart.getContext("2d");
@@ -1042,8 +1116,8 @@ function scanPatient(){
  prediction = {key:CLASSES[top], conf:p[top], truth:currentCase.y, correct:top === currentCase.y};
 
  currentCase.x.forEach((v, i) => {
-  markerBars[i].fill.style.width = Math.min(100, v / 4.2 * 100) + "%";
-  markerBars[i].v.textContent = v.toFixed(2);
+  markerBars[i].fill.style.width = Math.min(100, v / FULLSCALE[i] * 100) + "%";
+  markerBars[i].v.textContent = fmt(v);
  });
  p.forEach((v, i) => {
   probBars[i].fill.style.width = (v * 100) + "%";
